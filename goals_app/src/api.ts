@@ -1,5 +1,12 @@
 import type {
   AppSettings,
+  DailyPriorities,
+  Plan,
+  PlanInput,
+  PlanOccurrence,
+  PlanPatch,
+  PlanType,
+  Today,
   Area,
   ContentFilter,
   ContentInput,
@@ -117,6 +124,31 @@ export interface GoalsBackend {
   deleteInboxItem(id: string): Promise<void>;
   /** Turns a captured thought into an Idea card and removes it from the inbox. */
   inboxToContent(id: string, input?: Omit<ContentInput, 'title' | 'stage'>): Promise<ContentItem>;
+
+  // ---- Calendar ----
+  /** Occurrences in [start, end] (≤ 400 days), sorted by date then time (untimed first). */
+  listPlans(start: LocalDate, end: LocalDate): Promise<PlanOccurrence[]>;
+  getPlan(id: string): Promise<Plan>;
+  /** `goalId` must be a habit or a numeric goal that adds up; `contentId` an existing card. */
+  createPlan(input: PlanInput): Promise<Plan>;
+  /** Whole series. Future ticks that drop out of a changed schedule are removed; past ones stay as history. */
+  updatePlan(id: string, patch: PlanPatch): Promise<Plan>;
+  /** The series, its ticks and what they counted. */
+  deletePlan(id: string): Promise<void>;
+  /** Done ⇄ not done for one occurrence (not in the future). A linked goal gets its check-in / +1. */
+  togglePlanDone(planId: string, date: LocalDate): Promise<PlanOccurrence>;
+  setPlanSkipped(planId: string, date: LocalDate, skipped: boolean): Promise<PlanOccurrence>;
+
+  // ---- Today ----
+  getToday(date?: LocalDate): Promise<Today>;
+  getPriorities(date: LocalDate): Promise<DailyPriorities>;
+  /** `slot` 0–2; `null` clears it. */
+  setPriority(date: LocalDate, slot: number, text: string | null): Promise<DailyPriorities>;
+  togglePriority(date: LocalDate, slot: number): Promise<DailyPriorities>;
+  /** Thought → plan on `date`. */
+  inboxToPlan(id: string, input: { date: LocalDate; time?: string; type?: PlanType }): Promise<Plan>;
+  /** Thought → first free priority slot of `date` (CONFLICT when all three are taken). */
+  inboxToPriority(id: string, date: LocalDate): Promise<DailyPriorities>;
 
   // ---- Settings ----
   getSettings(): Promise<AppSettings>;

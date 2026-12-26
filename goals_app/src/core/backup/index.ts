@@ -44,14 +44,19 @@ export function parseBackup(input: unknown): BackupFile {
  */
 export function planImport(incoming: BackupData, existing: BackupData, mode: ImportMode): { data: BackupData; result: ImportResult } {
   const merge = mode === 'merge';
-  const pick = <T extends { id: string }>(items: T[] = [], current: T[] = [], wins: (item: T, cur: T) => boolean): [T[], ImportCounts] => {
-    const byId = new Map(merge ? current.map((c) => [c.id, c]) : []);
+  const pick = <T extends object>(
+    items: T[] = [],
+    current: T[] = [],
+    wins: (item: T, cur: T) => boolean,
+    key: (t: T) => string = (t) => (t as unknown as { id: string }).id,
+  ): [T[], ImportCounts] => {
+    const byKey = new Map(merge ? current.map((c) => [key(c), c]) : []);
     const chosen = items.filter((item) => {
-      const cur = byId.get(item.id);
+      const cur = byKey.get(key(item));
       return !cur || wins(item, cur);
     });
-    for (const c of chosen) byId.set(c.id, c);
-    return [[...byId.values()], { imported: chosen.length, skipped: items.length - chosen.length }];
+    for (const c of chosen) byKey.set(key(c), c);
+    return [[...byKey.values()], { imported: chosen.length, skipped: items.length - chosen.length }];
   };
   const newer = (a: { updatedAt: string }, b: { updatedAt: string }) => Date.parse(a.updatedAt) > Date.parse(b.updatedAt);
   const [areas, areaCounts] = pick(incoming.areas, existing.areas, () => false);
@@ -59,12 +64,15 @@ export function planImport(incoming: BackupData, existing: BackupData, mode: Imp
   const [entries, entryCounts] = pick(incoming.entries, existing.entries, () => false);
   const [content, contentCounts] = pick(incoming.content, existing.content, newer);
   const [inbox, inboxCounts] = pick(incoming.inbox, existing.inbox, () => false);
+  const [plans, planCounts] = pick(incoming.plans, existing.plans, newer);
+  const [planStates, stateCounts] = pick(incoming.planStates, existing.planStates, () => false);
+  const [priorities, priorityCounts] = pick(incoming.priorities, existing.priorities, () => false, (d) => d.date);
   const current = merge ? existing.mandala : undefined;
   const takeMandala = !!incoming.mandala && (!current || newer(incoming.mandala, current));
   const mandala = takeMandala ? incoming.mandala : current;
   const settings = merge ? { ...incoming.settings, ...existing.settings } : { ...incoming.settings };
   return {
-    data: reconcileSources({ areas, goals, entries, content, inbox, settings, ...(mandala ? { mandala } : {}) }),
+    data: reconcileSources({ areas, goals, entries, content, inbox, settings, plans, planStates, priorities, ...(mandala ? { mandala } : {}) }),
     result: {
       mode,
       areas: areaCounts,
@@ -73,6 +81,9 @@ export function planImport(incoming: BackupData, existing: BackupData, mode: Imp
       mandala: { imported: takeMandala ? 1 : 0, skipped: incoming.mandala && !takeMandala ? 1 : 0 },
       content: contentCounts,
       inbox: inboxCounts,
+      plans: planCounts,
+      planStates: stateCounts,
+      priorities: priorityCounts,
     },
   };
 }

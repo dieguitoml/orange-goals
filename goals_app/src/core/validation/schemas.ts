@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, CONTENT_FORMATS, CONTENT_STAGES, MANDALA_SIZE } from '../types';
+import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, CONTENT_FORMATS, CONTENT_STAGES, MANDALA_SIZE, PLAN_TYPES } from '../types';
 import { isValidLocalDate } from '../utils/dates';
 
 /** Zod schemas mirroring the exported interfaces. Used at every trust boundary. */
@@ -113,6 +113,41 @@ export const contentSchema = z
 export const inboxItemSchema = z.object({ id: idSchema, text: z.string().trim().min(1, 'Required').max(1000), createdAt: isoTimestampSchema });
 export const settingsSchema = z.object({ contentGoalId: idSchema.optional() });
 
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm');
+export const planRepeatSchema = z.strictObject({
+  weekdays: z
+    .array(z.number().int().min(0).max(6))
+    .min(1, 'Pick at least one day')
+    .refine((d) => new Set(d).size === d.length, 'Duplicate weekday'),
+  until: localDateSchema.optional(),
+});
+export const planTypeSchema = z.enum(PLAN_TYPES);
+const planRules = (p: { date: string; time?: string | undefined; endTime?: string | undefined; repeat?: { until?: string | undefined } | undefined }, ctx: z.RefinementCtx) => {
+  const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+  if (p.endTime && !p.time) issue('endTime', 'Needs a start time');
+  if (p.endTime && p.time && p.endTime < p.time) issue('endTime', 'Must not be before the start time');
+  if (p.repeat?.until && p.repeat.until < p.date) issue('repeat', 'Must not end before the first day');
+};
+export const planSchema = z
+  .object({
+    id: idSchema,
+    title: titleSchema,
+    date: localDateSchema,
+    time: timeSchema.optional(),
+    endTime: timeSchema.optional(),
+    type: planTypeSchema,
+    note: noteSchema.optional(),
+    repeat: planRepeatSchema.optional(),
+    goalId: idSchema.optional(),
+    contentId: idSchema.optional(),
+    createdAt: isoTimestampSchema,
+    updatedAt: isoTimestampSchema,
+  })
+  .superRefine(planRules);
+export const planStateSchema = z.object({ id: idSchema, planId: idSchema, date: localDateSchema, doneAt: isoTimestampSchema.optional(), skipped: z.literal(true).optional() });
+const priorityItemSchema = z.object({ id: idSchema, text: z.string().trim().min(1, 'Required').max(200), doneAt: isoTimestampSchema.optional() });
+export const dailyPrioritiesSchema = z.object({ date: localDateSchema, slots: z.array(priorityItemSchema.nullable()).length(3) });
+
 // ---- Inputs (strict: a misspelled field is an error, not silently ignored) ----
 
 export const areaInputSchema = z.strictObject({ ...areaSchema.omit({ id: true }).shape, order: orderSchema.optional() });
@@ -195,6 +230,33 @@ export const moveContentOptionsSchema = z.strictObject({ index: z.number().int()
 export const contentFilterSchema = z.strictObject({ stage: contentStageSchema.optional() });
 export const captureTextSchema = z.string().trim().min(1, 'Required').max(1000);
 export const settingsPatchSchema = z.strictObject({ contentGoalId: idSchema.nullable().optional() });
+export const planInputSchema = z
+  .strictObject({
+    title: titleSchema,
+    date: localDateSchema,
+    time: timeSchema.optional(),
+    endTime: timeSchema.optional(),
+    type: planTypeSchema.optional(),
+    note: noteSchema.optional(),
+    repeat: planRepeatSchema.optional(),
+    goalId: idSchema.optional(),
+    contentId: idSchema.optional(),
+  })
+  .superRefine(planRules);
+export const planPatchSchema = z.strictObject({
+  title: titleSchema.optional(),
+  date: localDateSchema.optional(),
+  time: timeSchema.nullable().optional(),
+  endTime: timeSchema.nullable().optional(),
+  type: planTypeSchema.optional(),
+  note: noteSchema.nullable().optional(),
+  repeat: planRepeatSchema.nullable().optional(),
+  goalId: idSchema.nullable().optional(),
+  contentId: idSchema.nullable().optional(),
+});
+export const planRangeSchema = z.strictObject({ start: localDateSchema, end: localDateSchema });
+export const prioritySlotSchema = z.number().int().min(0).max(2);
+export const priorityTextSchema = z.string().trim().min(1, 'Required').max(200);
 export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });
 export const importModeSchema = z.enum(['replace', 'merge']);
 
@@ -231,11 +293,16 @@ export const backupFileSchema = z
       content: z.array(contentSchema).optional(),
       inbox: z.array(inboxItemSchema).optional(),
       settings: settingsSchema.optional(),
+      plans: z.array(planSchema).optional(),
+      planStates: z.array(planStateSchema).optional(),
+      priorities: z.array(dailyPrioritiesSchema).optional(),
     }),
   })
   .superRefine(({ data }, ctx) => {
     const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });
-    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox'] as const) {
+    const days = new Set<string>();
+    (data.priorities ?? []).forEach(({ date }, i) => (days.has(date) ? issue('priorities', i, `Duplicate day "${date}"`) : days.add(date)));
+    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates'] as const) {
       const seen = new Set<string>();
       (data[table] ?? []).forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
     }

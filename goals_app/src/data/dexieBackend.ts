@@ -1,12 +1,15 @@
 import type { GoalsBackend } from '../api';
 import { buildBackup, parseBackup, planImport } from '../core/backup';
 import { SEED_AREAS } from '../core/constants';
+import * as cal from '../core/calendar';
+import { buildToday } from '../core/calendar/today';
 import * as content from '../core/content';
 import * as ops from '../core/goals';
-import { contentWant, isLinkable, requireLinkable, requireManualEntry, sourcedEntryId, syncSourcedEntry } from '../core/links';
+import { contentWant, isLinkable, planSource, planWant, requireLinkable, requireManualEntry, sourcedEntryId, syncSourcedEntry, type SourceWant } from '../core/links';
 import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
-import type { AppSettings, BackupData, ContentItem, Goal, Mandala, MilestoneGoal, ProgressEntry } from '../core/types';
+import type { AppSettings, BackupData, ContentItem, EntrySource, Goal, Mandala, MilestoneGoal, Plan, PlanState, ProgressEntry } from '../core/types';
+import { today } from '../core/utils/dates';
 import { DataError, guard } from '../core/utils/errors';
 import { contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
 import { getStorageEstimate, GoalsDB, requestPersistentStorage } from './database';
@@ -39,17 +42,18 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
       content: await db.content.toArray(),
       inbox: await db.inbox.toArray(),
       settings: await readSettings(),
+      plans: await db.plans.toArray(),
+      planStates: await db.planStates.toArray(),
+      priorities: await db.priorities.toArray(),
     };
   };
 
-  const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox];
+  const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox, db.plans, db.planStates, db.priorities];
   const read = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('r', tables, fn));
   const write = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('rw', tables, fn));
 
-  /** Keeps a card's +1 in line with its stage, goal and date (core/links). */
-  const syncContent = async (item: ContentItem) => {
-    const want = contentWant(item);
-    const source = { type: 'content' as const, id: item.id };
+  /** Keeps a source's entry in line with what it wants (core/links). */
+  const syncSource = async (source: EntrySource, want: SourceWant | null) => {
     const change = syncSourcedEntry(
       source,
       want,
@@ -60,6 +64,22 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
     if (change.remove) await db.entries.delete(change.remove);
     if (change.put) await db.entries.put(change.put);
   };
+  const syncContent = (item: ContentItem) => syncSource({ type: 'content', id: item.id }, contentWant(item));
+  const findPlan = async (id: string) => ops.requireFound(await db.plans.get(id), 'Plan', id);
+  const statesOf = (planId: string) => db.planStates.where('planId').equals(planId).toArray();
+  const checkPlanLinks = async (plan: Plan) => {
+    if (plan.goalId) requireLinkable(await findGoal(plan.goalId));
+    if (plan.contentId) await findContent(plan.contentId);
+  };
+  const saveState = async (state: PlanState) => {
+    if (cal.isEmptyState(state)) await db.planStates.delete(state.id);
+    else await db.planStates.put(state);
+  };
+  const occurrence = async (plan: Plan, date: string) => {
+    const s = await db.planStates.get(cal.planStateId(plan.id, date));
+    return { plan, date, done: !!s?.doneAt, skipped: !!s?.skipped };
+  };
+  const readPriorities = async (date: string) => (await db.priorities.get(date)) ?? cal.emptyPriorities(date);
   const saveContent = async (item: ContentItem) => {
     await db.content.put(item);
     await syncContent(item);
@@ -68,8 +88,11 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
   /** A goal that sources count toward must stay linkable. */
   const assertLinksAllowed = async (goal: Goal) => {
     if (isLinkable(goal)) return;
-    const linked = (await db.content.where('goalId').equals(goal.id).count()) + ((await readSettings()).contentGoalId === goal.id ? 1 : 0);
-    if (linked) throw new DataError('CONFLICT', `"${goal.title}" has content cards counting toward it, so it must stay a numeric goal that adds up. Unlink them first`);
+    const linked =
+      (await db.content.where('goalId').equals(goal.id).count()) +
+      (await db.plans.where('goalId').equals(goal.id).count()) +
+      ((await readSettings()).contentGoalId === goal.id ? 1 : 0);
+    if (linked) throw new DataError('CONFLICT', `"${goal.title}" has cards or plans counting toward it, so it must stay a habit or a numeric goal that adds up. Unlink them first`);
   };
 
   const saveGoal = async <G extends Goal>(goal: G): Promise<G> => {
@@ -144,6 +167,10 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         await db.content.where('goalId').equals(id).modify((c) => {
           delete c.goalId;
           c.updatedAt = now;
+        });
+        await db.plans.where('goalId').equals(id).modify((p) => {
+          delete p.goalId;
+          p.updatedAt = now;
         });
         const settings = await readSettings();
         if (settings.contentGoalId === id) await db.meta.put({ key: 'settings', value: content.patchSettings(settings, { contentGoalId: null }) });
@@ -226,6 +253,11 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         const item = await findContent(id);
         await db.entries.delete(sourcedEntryId({ type: 'content', id }));
         await db.content.delete(id);
+        const now = new Date().toISOString();
+        await db.plans.where('contentId').equals(id).modify((p) => {
+          delete p.contentId;
+          p.updatedAt = now;
+        });
         await db.content.bulkPut(content.closeGap(await db.content.toArray(), item));
       }),
     listContentTopics: () => read('List topics', async () => content.contentTopics(await db.content.toArray())),
@@ -252,6 +284,86 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         return item;
       }),
 
+    listPlans: (start, end) => read('List plans', async () => cal.expandPlans(await db.plans.toArray(), await db.planStates.toArray(), start, end)),
+    getPlan: (id) => read('Get plan', () => findPlan(id)),
+    createPlan: (input) =>
+      write('Create plan', async () => {
+        const plan = cal.buildPlan(input);
+        await checkPlanLinks(plan);
+        await db.plans.add(plan);
+        return plan;
+      }),
+    updatePlan: (id, patch) =>
+      write('Update plan', async () => {
+        const plan = cal.patchPlan(await findPlan(id), patch);
+        await checkPlanLinks(plan);
+        const states = await statesOf(id);
+        const dropped = new Set(cal.droppedStates(plan, states).map((s) => s.id));
+        for (const s of states) {
+          if (dropped.has(s.id)) {
+            await db.entries.delete(sourcedEntryId(planSource(s)));
+            await db.planStates.delete(s.id);
+          } else await syncSource(planSource(s), planWant(plan, s));
+        }
+        await db.plans.put(plan);
+        return plan;
+      }),
+    deletePlan: (id) =>
+      write('Delete plan', async () => {
+        await findPlan(id);
+        for (const s of await statesOf(id)) await db.entries.delete(sourcedEntryId(planSource(s)));
+        await db.planStates.where('planId').equals(id).delete();
+        await db.plans.delete(id);
+      }),
+    togglePlanDone: (planId, date) =>
+      write('Tick plan', async () => {
+        const plan = await findPlan(planId);
+        const state = cal.toggleDone(plan, date, await db.planStates.get(cal.planStateId(planId, date)));
+        await syncSource(planSource(state), planWant(plan, state));
+        await saveState(state);
+        return occurrence(plan, date);
+      }),
+    setPlanSkipped: (planId, date, skipped) =>
+      write('Skip plan', async () => {
+        const plan = await findPlan(planId);
+        const state = cal.setSkipped(plan, date, await db.planStates.get(cal.planStateId(planId, date)), skipped);
+        await syncSource(planSource(state), planWant(plan, state));
+        await saveState(state);
+        return occurrence(plan, date);
+      }),
+
+    getToday: (date) => read('Get today', async () => buildToday(await readAll(), date ?? today())),
+    getPriorities: (date) => read('Get priorities', () => readPriorities(date)),
+    setPriority: (date, slot, text) =>
+      write('Set priority', async () => {
+        const day = cal.setPrioritySlot(await readPriorities(date), slot, text);
+        await db.priorities.put(day);
+        return day;
+      }),
+    togglePriority: (date, slot) =>
+      write('Tick priority', async () => {
+        const day = cal.togglePrioritySlot(await readPriorities(date), slot);
+        await db.priorities.put(day);
+        return day;
+      }),
+    inboxToPlan: (id, { date, time, type }) =>
+      write('Turn into plan', async () => {
+        const thought = ops.requireFound(await db.inbox.get(id), 'Inbox item', id);
+        const plan = cal.buildPlan(cal.planFromThought(thought, { date, ...(time ? { time } : {}), ...(type ? { type } : {}) }));
+        await db.plans.add(plan);
+        await db.inbox.delete(id);
+        return plan;
+      }),
+    inboxToPriority: (id, date) =>
+      write('Turn into priority', async () => {
+        const thought = ops.requireFound(await db.inbox.get(id), 'Inbox item', id);
+        const current = await readPriorities(date);
+        const day = cal.setPrioritySlot(current, cal.firstFreeSlot(current), cal.priorityFromThought(thought));
+        await db.priorities.put(day);
+        await db.inbox.delete(id);
+        return day;
+      }),
+
     getSettings: () => read('Get settings', readSettings),
     updateSettings: (patch) =>
       write('Update settings', async () => {
@@ -269,12 +381,18 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         return write('Import data', async () => {
           const { data: next, result } = planImport(data, await readAll(), mode);
           // The plan is the complete data: rewrite everything (one transaction, so all or nothing).
-          await Promise.all([db.areas.clear(), db.goals.clear(), db.entries.clear(), db.content.clear(), db.inbox.clear(), db.meta.delete('mandala')]);
+          await Promise.all([
+            ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities].map((t) => t.clear()),
+            db.meta.delete('mandala'),
+          ]);
           await db.areas.bulkPut(next.areas);
           await db.goals.bulkPut(next.goals);
           await db.entries.bulkPut(next.entries);
           await db.content.bulkPut(next.content ?? []);
           await db.inbox.bulkPut(next.inbox ?? []);
+          await db.plans.bulkPut(next.plans ?? []);
+          await db.planStates.bulkPut(next.planStates ?? []);
+          await db.priorities.bulkPut(next.priorities ?? []);
           await db.meta.put({ key: 'settings', value: next.settings ?? {} });
           if (next.mandala) await saveMandala(next.mandala);
           return result;

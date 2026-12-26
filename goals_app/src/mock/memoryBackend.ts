@@ -1,12 +1,15 @@
 import type { GoalsBackend } from '../api';
 import { buildBackup, parseBackup, planImport } from '../core/backup';
 import { SEED_AREAS } from '../core/constants';
+import * as cal from '../core/calendar';
+import { buildToday } from '../core/calendar/today';
 import * as content from '../core/content';
 import * as ops from '../core/goals';
-import { contentWant, isLinkable, requireLinkable, requireManualEntry, sourcedEntryId, syncSourcedEntry } from '../core/links';
+import { contentWant, isLinkable, planSource, planWant, requireLinkable, requireManualEntry, sourcedEntryId, syncSourcedEntry, type SourceWant } from '../core/links';
 import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
-import type { AppSettings, BackupData, ContentItem, Goal, Mandala, MilestoneGoal, ProgressEntry } from '../core/types';
+import type { AppSettings, BackupData, ContentItem, EntrySource, Goal, Mandala, MilestoneGoal, Plan, PlanState, ProgressEntry } from '../core/types';
+import { today } from '../core/utils/dates';
 import { DataError, guard } from '../core/utils/errors';
 import { contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
 import { createDemoData } from './demoData';
@@ -23,6 +26,9 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
   const cards = new Map(initial?.content?.map((c) => [c.id, c]));
   const inbox = new Map(initial?.inbox?.map((i) => [i.id, i]));
   let settings: AppSettings = initial?.settings ?? {};
+  const plans = new Map(initial?.plans?.map((p) => [p.id, p]));
+  const planStates = new Map(initial?.planStates?.map((p) => [p.id, p]));
+  const priorities = new Map(initial?.priorities?.map((p) => [p.date, p]));
   let seeded = initial !== null;
 
   const findArea = (id: string) => ops.requireFound(areas.get(id), 'Area', id);
@@ -38,22 +44,38 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
     content: [...cards.values()],
     inbox: [...inbox.values()],
     settings,
+    plans: [...plans.values()],
+    planStates: [...planStates.values()],
+    priorities: [...priorities.values()],
   });
 
   /** Validates first, then applies: a failing call changes nothing. */
-  const syncPlan = (item: ContentItem) => {
-    const want = contentWant(item);
-    const source = { type: 'content' as const, id: item.id };
-    return syncSourcedEntry(source, want, want ? goals.get(want.goalId) : undefined, entries.get(sourcedEntryId(source)), want ? entriesOf(want.goalId) : []);
+  const planSync = (source: EntrySource, want: SourceWant | null) =>
+    syncSourcedEntry(source, want, want ? goals.get(want.goalId) : undefined, entries.get(sourcedEntryId(source)), want ? entriesOf(want.goalId) : []);
+  const syncPlan = (item: ContentItem) => planSync({ type: 'content', id: item.id }, contentWant(item));
+  const findPlan = (id: string) => ops.requireFound(plans.get(id), 'Plan', id);
+  const statesOf = (planId: string) => [...planStates.values()].filter((s) => s.planId === planId);
+  const checkPlanLinks = (plan: Plan) => {
+    if (plan.goalId) requireLinkable(findGoal(plan.goalId));
+    if (plan.contentId) findContent(plan.contentId);
   };
+  const saveState = (state: PlanState) => (cal.isEmptyState(state) ? planStates.delete(state.id) : planStates.set(state.id, state));
+  const occurrence = (plan: Plan, date: string) => {
+    const s = planStates.get(cal.planStateId(plan.id, date));
+    return { plan, date, done: !!s?.doneAt, skipped: !!s?.skipped };
+  };
+  const readPriorities = (date: string) => priorities.get(date) ?? cal.emptyPriorities(date);
   const applySync = ({ put, remove }: ReturnType<typeof syncPlan>) => {
     if (remove) entries.delete(remove);
     if (put) entries.set(put.id, put);
   };
   const assertLinksAllowed = (goal: Goal) => {
     if (isLinkable(goal)) return;
-    const linked = [...cards.values()].filter((c) => c.goalId === goal.id).length + (settings.contentGoalId === goal.id ? 1 : 0);
-    if (linked) throw new DataError('CONFLICT', `"${goal.title}" has content cards counting toward it, so it must stay a numeric goal that adds up. Unlink them first`);
+    const linked =
+      [...cards.values()].filter((c) => c.goalId === goal.id).length +
+      [...plans.values()].filter((p) => p.goalId === goal.id).length +
+      (settings.contentGoalId === goal.id ? 1 : 0);
+    if (linked) throw new DataError('CONFLICT', `"${goal.title}" has cards or plans counting toward it, so it must stay a habit or a numeric goal that adds up. Unlink them first`);
   };
 
   /** Clones the result, as IndexedDB does, so that callers cannot modify the stored data. */
@@ -127,6 +149,11 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
           if (c.goalId !== id) continue;
           const { goalId: _gone, ...rest } = c;
           cards.set(c.id, { ...rest, updatedAt: now });
+        }
+        for (const p of plans.values()) {
+          if (p.goalId !== id) continue;
+          const { goalId: _gone, ...rest } = p;
+          plans.set(p.id, { ...rest, updatedAt: now });
         }
         if (settings.contentGoalId === id) settings = content.patchSettings(settings, { contentGoalId: null });
       }),
@@ -208,6 +235,12 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
         const item = findContent(id);
         entries.delete(sourcedEntryId({ type: 'content', id }));
         cards.delete(id);
+        const now = new Date().toISOString();
+        for (const p of plans.values()) {
+          if (p.contentId !== id) continue;
+          const { contentId: _gone, ...rest } = p;
+          plans.set(p.id, { ...rest, updatedAt: now });
+        }
         content.closeGap([...cards.values()], item).forEach((c) => cards.set(c.id, c));
       }),
     listContentTopics: () => run('List topics', () => content.contentTopics([...cards.values()])),
@@ -234,6 +267,88 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
         return item;
       }),
 
+    listPlans: (start, end) => run('List plans', () => cal.expandPlans([...plans.values()], [...planStates.values()], start, end)),
+    getPlan: (id) => run('Get plan', () => findPlan(id)),
+    createPlan: (input) =>
+      run('Create plan', () => {
+        const plan = cal.buildPlan(input);
+        checkPlanLinks(plan);
+        plans.set(plan.id, plan);
+        return plan;
+      }),
+    updatePlan: (id, patch) =>
+      run('Update plan', () => {
+        const plan = cal.patchPlan(findPlan(id), patch);
+        checkPlanLinks(plan);
+        const states = statesOf(id);
+        const dropped = new Set(cal.droppedStates(plan, states).map((s) => s.id));
+        const syncs = states.filter((s) => !dropped.has(s.id)).map((s) => planSync(planSource(s), planWant(plan, s)));
+        for (const s of states.filter((x) => dropped.has(x.id))) {
+          entries.delete(sourcedEntryId(planSource(s)));
+          planStates.delete(s.id);
+        }
+        syncs.forEach(applySync);
+        plans.set(id, plan);
+        return plan;
+      }),
+    deletePlan: (id) =>
+      run('Delete plan', () => {
+        findPlan(id);
+        for (const s of statesOf(id)) {
+          entries.delete(sourcedEntryId(planSource(s)));
+          planStates.delete(s.id);
+        }
+        plans.delete(id);
+      }),
+    togglePlanDone: (planId, date) =>
+      run('Tick plan', () => {
+        const plan = findPlan(planId);
+        const state = cal.toggleDone(plan, date, planStates.get(cal.planStateId(planId, date)));
+        applySync(planSync(planSource(state), planWant(plan, state)));
+        saveState(state);
+        return occurrence(plan, date);
+      }),
+    setPlanSkipped: (planId, date, skipped) =>
+      run('Skip plan', () => {
+        const plan = findPlan(planId);
+        const state = cal.setSkipped(plan, date, planStates.get(cal.planStateId(planId, date)), skipped);
+        applySync(planSync(planSource(state), planWant(plan, state)));
+        saveState(state);
+        return occurrence(plan, date);
+      }),
+
+    getToday: (date) => run('Get today', () => buildToday(all(), date ?? today())),
+    getPriorities: (date) => run('Get priorities', () => readPriorities(date)),
+    setPriority: (date, slot, text) =>
+      run('Set priority', () => {
+        const day = cal.setPrioritySlot(readPriorities(date), slot, text);
+        priorities.set(date, day);
+        return day;
+      }),
+    togglePriority: (date, slot) =>
+      run('Tick priority', () => {
+        const day = cal.togglePrioritySlot(readPriorities(date), slot);
+        priorities.set(date, day);
+        return day;
+      }),
+    inboxToPlan: (id, { date, time, type }) =>
+      run('Turn into plan', () => {
+        const thought = ops.requireFound(inbox.get(id), 'Inbox item', id);
+        const plan = cal.buildPlan(cal.planFromThought(thought, { date, ...(time ? { time } : {}), ...(type ? { type } : {}) }));
+        plans.set(plan.id, plan);
+        inbox.delete(id);
+        return plan;
+      }),
+    inboxToPriority: (id, date) =>
+      run('Turn into priority', () => {
+        const thought = ops.requireFound(inbox.get(id), 'Inbox item', id);
+        const current = readPriorities(date);
+        const day = cal.setPrioritySlot(current, cal.firstFreeSlot(current), cal.priorityFromThought(thought));
+        priorities.set(date, day);
+        inbox.delete(id);
+        return day;
+      }),
+
     getSettings: () => run('Get settings', () => settings),
     updateSettings: (patch) =>
       run('Update settings', () => {
@@ -247,12 +362,15 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
       run('Import data', () => {
         const mode = importModeSchema.parse(options?.mode);
         const { data: next, result } = planImport(parseBackup(file).data, all(), mode);
-        [areas, goals, entries, cards, inbox].forEach((table) => table.clear());
+        [areas, goals, entries, cards, inbox, plans, planStates, priorities].forEach((table) => table.clear());
         next.areas.forEach((a) => areas.set(a.id, a));
         next.goals.forEach((g) => goals.set(g.id, g));
         next.entries.forEach((e) => entries.set(e.id, e));
         next.content?.forEach((c) => cards.set(c.id, c));
         next.inbox?.forEach((i) => inbox.set(i.id, i));
+        next.plans?.forEach((p) => plans.set(p.id, p));
+        next.planStates?.forEach((p) => planStates.set(p.id, p));
+        next.priorities?.forEach((p) => priorities.set(p.date, p));
         settings = next.settings ?? {};
         mandala = next.mandala ?? null;
         return result;
