@@ -13,6 +13,7 @@ import { OverviewScreen } from './screens/Overview'
 import { AreaScreen } from './screens/Area'
 
 const GoalDetailScreen = lazy(() => import('./screens/GoalDetail').then((m) => ({ default: m.GoalDetailScreen })))
+const ContentScreen = lazy(() => import('./screens/Content').then((m) => ({ default: m.ContentScreen })))
 const SettingsScreen = lazy(() => import('./screens/Settings').then((m) => ({ default: m.SettingsScreen })))
 
 const queryClient = new QueryClient({
@@ -61,6 +62,7 @@ export function App() {
               <Route element={<AppShell />}>
                 <Route index element={<OverviewScreen />} />
                 <Route path="area/:areaId" element={<AreaScreen />} />
+                <Route path="content" element={<Lazy><ContentScreen /></Lazy>} />
                 <Route path="goal/:goalId" element={<Lazy><GoalDetailScreen /></Lazy>} />
                 <Route path="settings" element={<Lazy><SettingsScreen /></Lazy>} />
                 <Route path="*" element={<Navigate to="/" replace />} />

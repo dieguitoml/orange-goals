@@ -1,5 +1,5 @@
 import { Plus, Settings } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useMatch } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
 import { useAreas } from '@/services/queries'
 import { usingMock } from '@/services/backend'
@@ -27,6 +27,10 @@ function AreaTabs() {
         <NavLink to="/" end className={({ isActive }) => pill(isActive)}>
           Overview
         </NavLink>
+        <NavLink to="/content" className={({ isActive }) => pill(isActive)}>
+          <Emoji className="text-[15px]">🎥</Emoji>
+          Content
+        </NavLink>
         {areas.data?.map((a) => (
           <NavLink key={a.id} to={`/area/${a.id}`} className={({ isActive }) => pill(isActive)}>
             <Emoji className="text-[15px]">{a.emoji}</Emoji>
@@ -44,6 +48,16 @@ export function AppShell() {
   const areaMatch = useMatch('/area/:areaId')
   const onSettings = pathname.startsWith('/settings')
   const onGoal = pathname.startsWith('/goal/')
+  const onContent = pathname.startsWith('/content')
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const newIdea = () => {
+    const next = new URLSearchParams(params)
+    next.set('new', '1')
+    navigate(`/content?${next}`, { replace: true })
+  }
+  // The board needs room for five columns on a desktop.
+  const width = onContent ? 'lg:max-w-6xl' : 'lg:max-w-4xl'
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [pathname])
@@ -51,7 +65,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh">
       <div className="sticky top-0 z-30 bg-background/85 pt-[var(--safe-top)] backdrop-blur-xl backdrop-saturate-150">
-        <div className="mx-auto w-full max-w-lg px-4 sm:px-6 lg:max-w-4xl">
+        <div className={cn('mx-auto w-full max-w-lg px-4 sm:px-6', width)}>
           <div className="flex h-14 items-center justify-between">
             <NavLink to="/" className="flex items-center gap-2">
               <span className="rounded-full bg-surface px-3.5 py-1.5 text-[15px] font-semibold tracking-tight shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -77,16 +91,19 @@ export function AppShell() {
           )}
         </div>
       </div>
-      <main className="mx-auto w-full max-w-lg px-4 pb-[calc(var(--safe-bottom)+104px)] pt-2 sm:px-6 lg:max-w-4xl">
+      <main className={cn('mx-auto w-full max-w-lg px-4 pb-[calc(var(--safe-bottom)+104px)] pt-2 sm:px-6', width)}>
         <Outlet />
       </main>
       {!onSettings && !onGoal && (
         <button
           type="button"
-          onClick={() => newGoal(areaMatch?.params.areaId)}
-          className="fixed bottom-[calc(var(--safe-bottom)+20px)] right-[max(20px,calc((100vw-56rem)/2+20px))] z-40 flex h-14 items-center gap-2 rounded-full bg-ink pl-5 pr-6 text-[15px] font-semibold text-ink-foreground shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] transition active:scale-95"
+          onClick={() => (onContent ? newIdea() : newGoal(areaMatch?.params.areaId))}
+          className={cn(
+            'fixed bottom-[calc(var(--safe-bottom)+20px)] z-40 flex h-14 items-center gap-2 rounded-full bg-ink pl-5 pr-6 text-[15px] font-semibold text-ink-foreground shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] transition active:scale-95',
+            onContent ? 'right-[max(20px,calc((100vw-72rem)/2+20px))]' : 'right-[max(20px,calc((100vw-56rem)/2+20px))]',
+          )}
         >
-          <Plus className="size-5" strokeWidth={2.4} /> New goal
+          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'New idea' : 'New goal'}
         </button>
       )}
     </div>
