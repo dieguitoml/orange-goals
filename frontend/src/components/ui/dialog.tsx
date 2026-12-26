@@ -13,6 +13,7 @@ export function ConfirmDialog({
   onConfirm,
   busy,
   children,
+  confirmTestId,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
@@ -23,6 +24,8 @@ export function ConfirmDialog({
   onConfirm: () => void
   busy?: boolean
   children?: ReactNode
+  /** For scripted UI checks. */
+  confirmTestId?: string
 }) {
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
@@ -40,6 +43,7 @@ export function ConfirmDialog({
               variant={destructive ? 'danger' : 'primary'}
               disabled={busy}
               onClick={onConfirm}
+              data-testid={confirmTestId}
               className={destructive ? 'bg-danger text-white hover:bg-danger/90 dark:text-background' : undefined}
             >
               {confirmLabel}

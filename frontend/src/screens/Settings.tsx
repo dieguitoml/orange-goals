@@ -59,41 +59,53 @@ function Appearance() {
 // ── Content ──────────────────────────────────────────────────────────────
 
 function ContentSection() {
+  return (
+    <section>
+      <SectionTitle>Content &amp; books</SectionTitle>
+      <Card className="space-y-5">
+        <DefaultGoalField
+          field="contentGoalId"
+          id="s-content-goal"
+          label="Default goal for posts"
+          hint="New content cards count toward this goal when posted. Pick a habit or a goal that adds up."
+        />
+        <DefaultGoalField
+          field="readingGoalId"
+          id="s-reading-goal"
+          label="Default goal for books"
+          hint="New books count toward this goal when you finish them, like “Read 24 books”."
+        />
+      </Card>
+    </section>
+  )
+}
+
+function DefaultGoalField({ field, id, label, hint }: { field: 'contentGoalId' | 'readingGoalId'; id: string; label: string; hint: string }) {
   const settings = useSettings()
   const update = useUpdateSettings()
   const [error, setError] = useState<string>()
   return (
-    <section>
-      <SectionTitle>Content</SectionTitle>
-      <Card>
-        <Field
-          label="Default goal for posts"
-          htmlFor="s-content-goal"
-          error={error}
-          hint="New content cards count toward this goal when posted. Pick a habit or a goal that adds up."
-        >
-          <GoalPicker
-            id="s-content-goal"
-            value={settings.data?.contentGoalId ?? ''}
-            disabled={settings.isPending || update.isPending}
-            invalid={!!error}
-            onChange={(id) => {
-              setError(undefined)
-              update.mutate(
-                { contentGoalId: id || null },
-                {
-                  onSuccess: () => toast.success(id ? 'Default goal saved' : 'No default goal'),
-                  onError: (e) => {
-                    const fe = fieldErrors(e)
-                    if (fe) setError(fe.contentGoalId ?? Object.values(fe)[0])
-                  },
-                },
-              )
-            }}
-          />
-        </Field>
-      </Card>
-    </section>
+    <Field label={label} htmlFor={id} error={error} hint={hint}>
+      <GoalPicker
+        id={id}
+        value={settings.data?.[field] ?? ''}
+        disabled={settings.isPending || update.isPending}
+        invalid={!!error}
+        onChange={(goalId) => {
+          setError(undefined)
+          update.mutate(
+            { [field]: goalId || null },
+            {
+              onSuccess: () => toast.success(goalId ? 'Default goal saved' : 'No default goal'),
+              onError: (e) => {
+                const fe = fieldErrors(e)
+                if (fe) setError(fe[field] ?? Object.values(fe)[0])
+              },
+            },
+          )
+        }}
+      />
+    </Field>
   )
 }
 

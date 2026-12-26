@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { ProgressEntry } from '@backend'
-import { useContentItem, usePlan } from '@/services/queries'
+import { useBook, useContentItem, usePlan } from '@/services/queries'
 
 type Source = NonNullable<ProgressEntry['source']>
 
@@ -8,13 +8,24 @@ const line = 'block truncate text-[12.5px] font-medium'
 const Loading = () => <div className="h-4 w-28 animate-shimmer rounded bg-surface-2" />
 
 /**
- * "from: ‹card / plan›" for entries written by a linked source. Those entries are read-only in the
+ * "from: ‹card / plan / book›" for entries written by a linked source. Those entries are read-only in the
  * goal; they change only from the source.
  */
 export function EntrySourceLine({ source }: { source: Source }) {
   if (source.type === 'content') return <ContentSource id={source.id} />
   if (source.type === 'plan') return <PlanSource id={source.id} date={source.date} />
-  return <div className={`${line} text-muted`}>from a linked {source.type}</div>
+  return <BookSource id={source.id} />
+}
+
+function BookSource({ id }: { id: string }) {
+  const book = useBook(id)
+  if (book.isPending) return <Loading />
+  if (book.isError || !book.data) return <div className={`${line} text-muted`}>from a book</div>
+  return (
+    <Link to={`/books?book=${book.data.id}`} className={`${line} text-primary hover:underline`}>
+      from: {book.data.title}
+    </Link>
+  )
 }
 
 function ContentSource({ id }: { id: string }) {

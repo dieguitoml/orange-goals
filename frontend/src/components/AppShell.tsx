@@ -13,7 +13,7 @@ const pill = (active: boolean) =>
     active ? 'bg-ink text-ink-foreground shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-foreground',
   )
 
-/** Pill tabs: Today · Overview · areas… · Content · Calendar. Scrolls horizontally on a phone. */
+/** Pill tabs: Today · Overview · areas… · Content · Calendar · Books. Scrolls horizontally on a phone. */
 function AreaTabs() {
   const areas = useAreas()
   const ref = useRef<HTMLDivElement>(null)
@@ -45,6 +45,10 @@ function AreaTabs() {
           <Emoji className="text-[15px]">🗓️</Emoji>
           Calendar
         </NavLink>
+        <NavLink to="/books" className={({ isActive }) => pill(isActive)}>
+          <Emoji className="text-[15px]">📚</Emoji>
+          Books
+        </NavLink>
       </div>
     </nav>
   )
@@ -58,9 +62,10 @@ export function AppShell() {
   const onGoal = pathname.startsWith('/goal/')
   const onContent = pathname.startsWith('/content')
   const onPlans = pathname === '/' || pathname.startsWith('/calendar')
+  const onBooks = pathname.startsWith('/books')
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  /** Content and plans open their "new" sheet from a `new=1` URL param on their own screen. */
+  /** Content, plans and books open their "new" sheet from a `new=1` URL param on their own screen. */
   const openNew = () => {
     const next = new URLSearchParams(params)
     next.set('new', '1')
@@ -107,13 +112,13 @@ export function AppShell() {
       {!onSettings && !onGoal && (
         <button
           type="button"
-          onClick={() => (onContent || onPlans ? openNew() : newGoal(areaMatch?.params.areaId))}
+          onClick={() => (onContent || onPlans || onBooks ? openNew() : newGoal(areaMatch?.params.areaId))}
           className={cn(
             'fixed bottom-[calc(var(--safe-bottom)+20px)] z-40 flex h-14 items-center gap-2 rounded-full bg-ink pl-5 pr-6 text-[15px] font-semibold text-ink-foreground shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] transition active:scale-95',
             onContent ? 'right-[max(20px,calc((100vw-72rem)/2+20px))]' : 'right-[max(20px,calc((100vw-56rem)/2+20px))]',
           )}
         >
-          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'New idea' : onPlans ? 'New plan' : 'New goal'}
+          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'New idea' : onPlans ? 'New plan' : onBooks ? 'New book' : 'New goal'}
         </button>
       )}
     </div>

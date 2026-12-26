@@ -16,6 +16,7 @@ import { TodayScreen } from './screens/Today'
 const GoalDetailScreen = lazy(() => import('./screens/GoalDetail').then((m) => ({ default: m.GoalDetailScreen })))
 const ContentScreen = lazy(() => import('./screens/Content').then((m) => ({ default: m.ContentScreen })))
 const CalendarScreen = lazy(() => import('./screens/Calendar').then((m) => ({ default: m.CalendarScreen })))
+const BooksScreen = lazy(() => import('./screens/Books').then((m) => ({ default: m.BooksScreen })))
 const SettingsScreen = lazy(() => import('./screens/Settings').then((m) => ({ default: m.SettingsScreen })))
 
 const queryClient = new QueryClient({
@@ -67,6 +68,7 @@ export function App() {
                 <Route path="area/:areaId" element={<AreaScreen />} />
                 <Route path="content" element={<Lazy><ContentScreen /></Lazy>} />
                 <Route path="calendar" element={<Lazy><CalendarScreen /></Lazy>} />
+                <Route path="books" element={<Lazy><BooksScreen /></Lazy>} />
                 <Route path="goal/:goalId" element={<Lazy><GoalDetailScreen /></Lazy>} />
                 <Route path="settings" element={<Lazy><SettingsScreen /></Lazy>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
