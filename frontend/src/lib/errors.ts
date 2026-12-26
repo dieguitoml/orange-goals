@@ -33,14 +33,14 @@ export function errorMessage(e: unknown): string {
   if (isDataError(e)) {
     switch (e.code) {
       case 'QUOTA':
-        return 'Your device storage is full. Export a backup and free some space.'
+        return 'El almacenamiento de tu dispositivo está lleno. Exporta una copia y libera un poco de espacio.'
       case 'NOT_FOUND':
-        return 'That item no longer exists.'
+        return 'Eso ya no existe.'
       default:
         return stripContext(e.message)
     }
   }
-  return e instanceof Error ? e.message : 'Something went wrong.'
+  return e instanceof Error ? e.message : 'Algo ha salido mal.'
 }
 
 /** NOT_FOUND / CONFLICT / anything else → toast. */

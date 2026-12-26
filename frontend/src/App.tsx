@@ -80,7 +80,7 @@ export function App() {
       <Toaster
         position="top-center"
         offset="calc(env(safe-area-inset-top) + 12px)"
-        toastOptions={{ className: '!rounded-2xl !border-border !bg-surface !text-foreground !shadow-lg' }}
+        toastOptions={{ className: '!rounded-2xl !border-0 !bg-surface !text-foreground !shadow-[0_14px_40px_-16px_rgba(120,40,80,0.35)]' }}
       />
       <PwaUpdater />
     </QueryClientProvider>

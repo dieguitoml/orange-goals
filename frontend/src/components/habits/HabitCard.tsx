@@ -13,24 +13,28 @@ import { Plant } from './Plant'
 
 type HabitProgress = NonNullable<GoalProgress['habit']>
 
-/** "86%" adherence (or "New" before a period has passed). */
-export const adherenceText = (h: HabitProgress) => (h.adherencePercent == null ? 'New' : pct(h.adherencePercent))
+/** Tooltip for a check-in written by a linked plan, card or book. */
+export const sourceTitle = (type: string) =>
+  `Marcado desde ${type === 'plan' ? 'un plan' : type === 'content' ? 'una tarjeta de contenido' : type === 'book' ? 'un libro' : 'un enlace'}`
 
-/** "🔥 4 · best 9" */
+/** "86 %" adherence (or "Nuevo" before a period has passed). */
+export const adherenceText = (h: HabitProgress) => (h.adherencePercent == null ? 'Nuevo' : pct(h.adherencePercent))
+
+/** "🔥 4 · récord 9" */
 export function StreakText({ habit, className, hideBest }: { habit: HabitProgress; className?: string; hideBest?: boolean }) {
   return (
     <span className={cn('tabular inline-flex shrink-0 items-center gap-1 whitespace-nowrap', className)}>
       <Emoji className="text-[0.95em]">🔥</Emoji>
       <span className="font-semibold">{habit.streak}</span>
-      {!hideBest && <span className="text-muted">· best {habit.bestStreak}</span>}
+      {!hideBest && <span className="text-muted">· récord {habit.bestStreak}</span>}
     </span>
   )
 }
 
-/** "2 of 3 this week" with a dot per needed check-in, or "Done today" for a daily habit. */
+/** "2 de 3 esta semana" with a dot per needed check-in, or "Hecho hoy" for a daily habit. */
 export function PeriodDots({ goal, habit, color, className }: { goal: HabitGoal; habit: HabitProgress; color: string; className?: string }) {
   const p = habit.thisPeriod
-  if (!p) return <span className={cn('text-[12.5px] text-muted', className)}>Outside its dates</span>
+  if (!p) return <span className={cn('text-[12.5px] text-muted', className)}>Fuera de sus fechas</span>
   const daily = goal.frequency.per === 'day'
   return (
     <span className={cn('inline-flex items-center gap-2 text-[12.5px] text-muted', className)}>
@@ -43,7 +47,7 @@ export function PeriodDots({ goal, habit, color, className }: { goal: HabitGoal;
           />
         ))}
       </span>
-      <span className="tabular">{daily ? (p.done >= p.target ? 'Done today' : 'Not yet today') : `${p.done} of ${p.target} this week`}</span>
+      <span className="tabular">{daily ? (p.done >= p.target ? 'Hecho hoy' : 'Aún no, hoy') : `${p.done} de ${p.target} esta semana`}</span>
     </span>
   )
 }
@@ -73,8 +77,8 @@ export function CheckInButton({
   const archived = goal.status === 'archived'
 
   const onClick = () => {
-    if (done) undo.mutate({ goalId: goal.id, date: day }, { onSuccess: () => toast('Check-in undone', { duration: 1800 }) })
-    else checkIn.mutate({ goalId: goal.id, date: day }, { onSuccess: () => toast.success(`Checked in ✓ ${goal.title}`, { duration: 2200 }) })
+    if (done) undo.mutate({ goalId: goal.id, date: day }, { onSuccess: () => toast('Registro deshecho', { duration: 1800 }) })
+    else checkIn.mutate({ goalId: goal.id, date: day }, { onSuccess: () => toast.success(`Hecho ✓ ${goal.title}`, { duration: 2200 }) })
   }
 
   return (
@@ -83,8 +87,8 @@ export function CheckInButton({
       onClick={onClick}
       disabled={busy || archived}
       aria-pressed={done}
-      aria-label={done ? `Undo today’s check-in for ${goal.title}` : `Check in ${goal.title} for today`}
-      title={done && entry?.source ? `Checked in by a linked ${entry.source.type}` : undefined}
+      aria-label={done ? `Deshacer el registro de hoy de ${goal.title}` : `Marcar ${goal.title} como hecho hoy`}
+      title={done && entry?.source ? sourceTitle(entry.source.type) : undefined}
       className={cn(
         'group/ci inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition active:scale-95 disabled:opacity-50',
         size === 'sm' && 'h-8 px-3 text-[12.5px]',
@@ -98,12 +102,12 @@ export function CheckInButton({
         <>
           <Check className="size-4 group-hover/ci:hidden" strokeWidth={3} />
           <RotateCcw className="hidden size-4 group-hover/ci:block" />
-          <span className="group-hover/ci:hidden">Checked in</span>
-          <span className="hidden group-hover/ci:inline">Undo</span>
+          <span className="group-hover/ci:hidden">Hecho</span>
+          <span className="hidden group-hover/ci:inline">Deshacer</span>
         </>
       ) : (
         <>
-          <Check className="size-4" strokeWidth={3} /> Check in
+          <Check className="size-4" strokeWidth={3} /> Marcar
         </>
       )}
     </button>
@@ -117,7 +121,7 @@ export function HabitCard({ goal, progress, area, className }: { goal: HabitGoal
   return (
     <article
       className={cn(
-        'rounded-[var(--radius-card)] border border-border/60 bg-surface p-4 shadow-[0_1px_2px_rgba(30,28,24,0.03),0_12px_32px_-18px_rgba(30,28,24,0.12)] transition hover:border-border',
+        'rounded-[var(--radius-card)] bg-surface p-5 shadow-card transition',
         className,
       )}
     >
@@ -134,13 +138,13 @@ export function HabitCard({ goal, progress, area, className }: { goal: HabitGoal
           <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="tabular text-[22px] font-light leading-none tracking-tight">
               {adherenceText(habit)}
-              <span className="ml-1 text-[12px] font-medium text-muted">adherence</span>
+              {habit.adherencePercent != null && <span className="ml-1 text-[12px] font-medium text-muted">constancia</span>}
             </span>
             <StreakText habit={habit} className="text-[13px]" />
           </div>
         </div>
       </Link>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+      <div className="mt-4 flex items-center justify-between gap-2">
         <PeriodDots goal={goal} habit={habit} color={color} />
         <CheckInButton goal={goal} />
       </div>

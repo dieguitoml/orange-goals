@@ -50,7 +50,7 @@ export function ContentCard({
   const reorder = (dir: -1 | 1) => move.mutate({ id: item.id, stage: item.stage, options: { index: index + dir } })
 
   return (
-    <article className="rounded-[22px] border border-border/60 bg-surface p-3 shadow-[0_1px_2px_rgba(30,28,24,0.03),0_8px_20px_-14px_rgba(30,28,24,0.14)]">
+    <article className="rounded-3xl bg-surface p-3.5 shadow-card">
       <button type="button" onClick={onOpen} className="block w-full rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
         <h3 className="text-[15px] font-semibold leading-snug tracking-tight">{item.title}</h3>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">

@@ -46,7 +46,7 @@ export function CaptureBar({ inboxCount }: { inboxCount: number }) {
             enterKeyHint="send"
             autoComplete="off"
             maxLength={1000}
-            className="h-12 w-full rounded-full border border-border/70 bg-surface pl-4.5 pr-13 text-[15px] text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-colors placeholder:text-muted/80 focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-danger"
+            className="h-12 w-full rounded-full border border-border/70 bg-surface pl-4.5 pr-13 text-[15px] text-foreground  outline-none transition-colors placeholder:text-muted/80 focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-danger"
           />
           <button
             type="submit"

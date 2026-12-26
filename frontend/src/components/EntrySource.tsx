@@ -20,10 +20,10 @@ export function EntrySourceLine({ source }: { source: Source }) {
 function BookSource({ id }: { id: string }) {
   const book = useBook(id)
   if (book.isPending) return <Loading />
-  if (book.isError || !book.data) return <div className={`${line} text-muted`}>from a book</div>
+  if (book.isError || !book.data) return <div className={`${line} text-muted`}>de un libro</div>
   return (
     <Link to={`/books?book=${book.data.id}`} className={`${line} text-primary hover:underline`}>
-      from: {book.data.title}
+      de: {book.data.title}
     </Link>
   )
 }
@@ -31,10 +31,10 @@ function BookSource({ id }: { id: string }) {
 function ContentSource({ id }: { id: string }) {
   const card = useContentItem(id)
   if (card.isPending) return <Loading />
-  if (card.isError || !card.data) return <div className={`${line} text-muted`}>from a content card</div>
+  if (card.isError || !card.data) return <div className={`${line} text-muted`}>de una tarjeta de contenido</div>
   return (
     <Link to={`/content?stage=${card.data.stage}&card=${card.data.id}`} className={`${line} text-primary hover:underline`}>
-      from: {card.data.title}
+      de: {card.data.title}
     </Link>
   )
 }
@@ -42,11 +42,11 @@ function ContentSource({ id }: { id: string }) {
 function PlanSource({ id, date }: { id: string; date?: string }) {
   const plan = usePlan(id)
   if (plan.isPending) return <Loading />
-  if (plan.isError || !plan.data) return <div className={`${line} text-muted`}>from a plan</div>
+  if (plan.isError || !plan.data) return <div className={`${line} text-muted`}>de un plan</div>
   const day = date ?? plan.data.date
   return (
     <Link to={`/calendar?view=week&date=${day}&day=${day}`} className={`${line} text-primary hover:underline`}>
-      from: {plan.data.title} plan
+      del plan: {plan.data.title}
     </Link>
   )
 }

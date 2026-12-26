@@ -5,19 +5,19 @@ import { shortDate } from './format'
 export { CONTENT_FORMATS, CONTENT_STAGES }
 
 export const STAGE_META: Record<ContentStage, { label: string; short: string; emoji: string; tint: string }> = {
-  idea: { label: 'Ideas', short: 'Ideas', emoji: '💡', tint: '#E0A526' },
-  toRecord: { label: 'To record', short: 'Record', emoji: '🎬', tint: '#D9576C' },
-  toEdit: { label: 'To edit', short: 'Edit', emoji: '✂️', tint: '#8E6BBF' },
-  ready: { label: 'Ready', short: 'Ready', emoji: '✅', tint: '#4F7CAC' },
-  posted: { label: 'Posted', short: 'Posted', emoji: '📸', tint: '#4C9F70' },
+  idea: { label: 'Idea', short: 'Idea', emoji: '💡', tint: '#E8A23A' },
+  toRecord: { label: 'Por grabar', short: 'Grabar', emoji: '🎬', tint: '#D9577E' },
+  toEdit: { label: 'Por editar', short: 'Editar', emoji: '✂️', tint: '#A57BC8' },
+  ready: { label: 'Lista', short: 'Lista', emoji: '🎀', tint: '#E07AA6' },
+  posted: { label: 'Publicado', short: 'Publicado', emoji: '📸', tint: '#5E9F7A' },
 }
 
 /** Label for the one-tap button that moves a card along. */
 export const NEXT_LABEL: Record<Exclude<ContentStage, 'posted'>, string> = {
-  idea: 'To record',
-  toRecord: 'To edit',
-  toEdit: 'Ready',
-  ready: 'Posted',
+  idea: 'Por grabar',
+  toRecord: 'Por editar',
+  toEdit: 'Lista',
+  ready: 'Publicado',
 }
 
 export function nextStage(stage: ContentStage): ContentStage | null {
@@ -27,21 +27,21 @@ export function nextStage(stage: ContentStage): ContentStage | null {
 
 export const FORMAT_LABEL: Record<ContentFormat, string> = {
   reel: 'Reel',
-  carousel: 'Carousel',
-  story: 'Story',
-  post: 'Post',
+  carousel: 'Carrusel',
+  story: 'Historia',
+  post: 'Publicación',
 }
 
 /** Shown as topic chips when no card has a topic yet. */
-export const SEED_TOPICS = ['Fitness', 'Food', 'Lifestyle']
+export const SEED_TOPICS = ['Fitness', 'Recetas', 'Día a día']
 
 /** Goals a card, plan or book (or a default setting) may count toward: numeric goals that add up, and habits. */
 export const isLinkableGoal = (g: Goal) => (g.kind === 'numeric' && g.aggregation === 'sum') || g.kind === 'habit'
 
-/** "Posted today" / "Posted yesterday" / "Posted 12 Oct". */
+/** "Publicado hoy" / "Publicado ayer" / "Publicado el 12 oct". */
 export function postedLabel(d: LocalDate, ref: LocalDate = today()) {
   const diff = daysBetween(ref, d)
-  if (diff === 0) return 'Posted today'
-  if (diff === -1) return 'Posted yesterday'
-  return `Posted ${shortDate(d)}`
+  if (diff === 0) return 'Publicado hoy'
+  if (diff === -1) return 'Publicado ayer'
+  return `Publicado el ${shortDate(d)}`
 }

@@ -53,7 +53,7 @@ export function ProgressRing({
       className={cn('relative inline-grid shrink-0 place-items-center', className)}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={label ?? `${Math.round(v)}% complete`}
+      aria-label={label ?? `${Math.round(v)} % completado`}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="absolute inset-0" aria-hidden>
         <circle cx={center} cy={center} r={r} fill="none" stroke={trackColor} strokeWidth={stroke} />

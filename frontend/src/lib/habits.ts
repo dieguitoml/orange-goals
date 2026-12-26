@@ -1,13 +1,16 @@
 /** Display helpers for habit goals. Streaks, adherence and periods come from the backend. */
 import { addDays, dayOfWeek, type HabitFrequency, type HabitGoal, type LocalDate } from '@backend'
 
-export const frequencyLabel = (f: HabitFrequency) => (f.per === 'day' ? 'Every day' : `${f.times}× per week`)
+export const frequencyLabel = (f: HabitFrequency) =>
+  f.per === 'day' ? 'Cada día' : `${f.times} ${f.times === 1 ? 'vez' : 'veces'} por semana`
 
-/** "day" / "week": the habit's period, for "3 weeks in a row". */
-export const periodWord = (f: HabitFrequency, n = 1) => `${f.per === 'day' ? 'day' : 'week'}${n === 1 ? '' : 's'}`
+/** "día" / "semana": the habit's period, for "3 semanas seguidas". */
+export const periodWord = (f: HabitFrequency, n = 1) => `${f.per === 'day' ? 'día' : 'semana'}${n === 1 ? '' : 's'}`
 
 /** Growth stages of the streak plant: seed → sprout → leaves → bud → flower. */
-export const PLANT_STAGES = ['Seed', 'Sprout', 'Leaves', 'Bud', 'In bloom'] as const
+export const PLANT_STAGES = ['Semilla', 'Brote', 'Hojas', 'Capullo', 'En flor'] as const
+/** "… para brotar": what reaching each stage means, for the next-stage hint. */
+const STAGE_GOAL = ['', 'brotar', 'echar hojas', 'el capullo', 'florecer'] as const
 export type PlantStage = 0 | 1 | 2 | 3 | 4
 
 /**
@@ -26,12 +29,12 @@ export function plantStage(streak: number, f: HabitFrequency): PlantStage {
   return stage as PlantStage
 }
 
-/** "2 more days to bud" / null when in full bloom. */
+/** "2 días más para el capullo" / null when in full bloom. */
 export function nextStageHint(streak: number, f: HabitFrequency): string | null {
   const stage = plantStage(streak, f)
   if (stage >= 4) return null
   const need = THRESHOLDS[f.per][stage + 1]! - streak
-  return `${need} more ${periodWord(f, need)} to ${PLANT_STAGES[stage + 1]!.toLowerCase()}`
+  return `${need} ${periodWord(f, need)} más para ${STAGE_GOAL[stage + 1]}`
 }
 
 /** Monday of the week containing `d` (weeks run Monday to Sunday, as in the backend). */

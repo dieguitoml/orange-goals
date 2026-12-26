@@ -29,7 +29,7 @@ export function TrendChart({ goal, points, color }: { goal: Goal; points: TrendP
   const started = now >= goal.startDate
 
   return (
-    <figure aria-label="Progress compared to the plan">
+    <figure aria-label="Progreso comparado con el plan">
       <div className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-40 w-full overflow-visible" aria-hidden>
           {[25, 50, 75].map((g) => (
@@ -66,13 +66,13 @@ export function TrendChart({ goal, points, color }: { goal: Goal; points: TrendP
         <span>{shortDate(goal.startDate)}</span>
         <span>{shortDate(goal.deadline)}</span>
       </div>
-      {!started && <p className="mt-3 text-[12.5px] text-muted">Starts {shortDate(goal.startDate)}. The line fills in from then.</p>}
+      {!started && <p className="mt-3 text-[12.5px] text-muted">Empieza el {shortDate(goal.startDate)}. La línea se irá llenando desde entonces.</p>}
       <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-[3px] w-4 rounded-full" style={{ background: color }} /> Actual
+          <span className="h-[3px] w-4 rounded-full" style={{ background: color }} /> Real
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-4 border-t-[1.5px] border-dashed border-muted" /> Plan
+          <span className="w-4 border-t-[1.5px] border-dashed border-muted" /> Previsto
         </span>
       </figcaption>
     </figure>

@@ -19,15 +19,15 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center px-6 py-8 text-center', className)}>
+    <div className={cn('flex flex-col items-center px-6 py-10 text-center', className)}>
       {emoji && (
-        <div className="mb-3 grid size-16 place-items-center rounded-3xl bg-surface-2">
+        <div className="mb-4 grid size-16 place-items-center rounded-full bg-soft">
           <span aria-hidden className="emoji text-[32px]">
             {emoji}
           </span>
         </div>
       )}
-      <p className="text-[15px] font-semibold">{title}</p>
+      <p className="font-display text-[17px] font-medium">{title}</p>
       {message && <p className="mt-1 max-w-[32ch] text-sm leading-relaxed text-muted">{message}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -36,7 +36,7 @@ export function EmptyState({
 
 export function LoadingState({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn('space-y-3', className)} role="status" aria-label="Loading">
+    <div className={cn('space-y-3', className)} role="status" aria-label="Cargando">
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-24 w-full rounded-[var(--radius-card)]" />
       ))}
@@ -45,7 +45,7 @@ export function LoadingState({ rows = 3, className }: { rows?: number; className
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <LoaderCircle className={cn('size-5 animate-spin text-muted', className)} aria-label="Loading" />
+  return <LoaderCircle className={cn('size-5 animate-spin text-muted', className)} aria-label="Cargando" />
 }
 
 export function ErrorState({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
@@ -54,11 +54,11 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
       <div className="mb-3 grid size-12 place-items-center rounded-full bg-danger-soft text-danger">
         <CircleExclamationPoint className="size-5" />
       </div>
-      <p className="text-[15px] font-semibold">Couldn’t load this</p>
+      <p className="text-[15px] font-semibold">No se ha podido cargar</p>
       <p className="mt-1 max-w-[34ch] text-sm leading-relaxed text-muted">{errorMessage(error)}</p>
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
-          Try again
+          Reintentar
         </Button>
       )}
     </div>
@@ -75,14 +75,14 @@ export function StorageUnavailable({ error }: { error: unknown }) {
             🔒
           </span>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">Storage is unavailable</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">No se puede guardar nada</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
-          This browser won’t let Goals save data on this device. That usually happens in a private browsing window. Open the app
-          in a normal tab, or add it to your Home Screen, and your goals will be kept here.
+          Este navegador no deja que Metas guarde datos en este dispositivo. Suele pasar en una ventana de incógnito. Abre la app
+          en una pestaña normal, o añádela a tu pantalla de inicio, y tus metas se guardarán aquí.
         </p>
         <p className="mt-4 text-[12px] text-muted/80">{errorMessage(error)}</p>
         <Button className="mt-6" onClick={() => window.location.reload()}>
-          Try again
+          Reintentar
         </Button>
       </div>
     </div>

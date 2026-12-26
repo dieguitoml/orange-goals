@@ -28,7 +28,7 @@ export function BookCard({ book, goalTitle, onOpen }: { book: Book; goalTitle?: 
         : null
 
   return (
-    <article className="flex gap-3 rounded-[22px] border border-border/60 bg-surface p-3 shadow-[0_1px_2px_rgba(30,28,24,0.03),0_8px_20px_-14px_rgba(30,28,24,0.14)]">
+    <article className="flex gap-3 rounded-3xl bg-surface p-3.5 shadow-card">
       {/* A little cover: the title's initial on the shelf's tint. */}
       <button
         type="button"
