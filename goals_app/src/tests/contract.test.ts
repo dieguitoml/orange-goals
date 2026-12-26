@@ -46,9 +46,9 @@ describe.each(implementations)('GoalsBackend contract: %s', (_name, create) => {
 
   describe('startup and areas', () => {
     it('seeds once and does not bring back deleted areas', async () => {
-      expect((await b.listAreas()).map((a) => a.name)).toEqual(['Health', 'Career', 'Money', 'Learning', 'Relationships', 'Fun']);
+      expect((await b.listAreas()).map((a) => a.name)).toEqual(['Salud', 'Marca personal', 'Dinero', 'Aprender', 'Amor y amigas', 'Disfrutar']);
       await b.deleteArea('area_fun');
-      expect(await b.initializeApp()).toEqual({ seededAreas: 0 });
+      expect(await b.initializeApp()).toEqual({ seededAreas: 0, demoLoaded: false });
       expect(await b.listAreas()).toHaveLength(5);
     });
 
