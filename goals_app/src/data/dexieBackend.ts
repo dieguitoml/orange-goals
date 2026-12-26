@@ -125,6 +125,8 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         await db.meta.put({ key: 'areasSeeded', value: true });
         return { seededAreas: SEED_AREAS.length, demoLoaded: false };
       }),
+    getDemoStatus: async () => ({ active: false }), // TODO(demo): real implementation
+    clearDemoData: async () => ({ removed: 0 }),
     requestPersistentStorage,
     getStorageEstimate,
 
