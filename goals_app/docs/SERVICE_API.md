@@ -223,12 +223,28 @@ Deleting a goal or card unlinks the plans that point to it.
 - `milestonesDue`: open milestones of active goals that are due today or overdue.
 - `habitsDue`: active habits whose current period isn't met yet (daily: not checked in today).
 
+## Bookshelf
+
+A book is `{ title, author?, status, startedDate?, finishedDate?, rating? (1–5), notes?, goalId? }`, and `status` is
+`want`, `reading` or `finished`.
+
+| Function | |
+|---|---|
+| `listBooks({ status? })` | Reading first, then want to read (newest first), then finished (latest first). |
+| `getBook(id)` | |
+| `createBook({ title, author?, status?, rating?, notes?, goalId? })` | `status` is `want` (default) or `reading` (sets `startedDate` to today). `goalId` defaults to `settings.readingGoalId`, and `null` opts out. |
+| `updateBook(id, patch)` | `null` clears a field. `finishedDate` only applies to finished books and moves the +1 with it. |
+| `setBookStatus(id, status, { date? })` | To `finished`: adds +1 to the linked goal on `date` (default today, never in the future). Leaving `finished` removes it. Moving to `reading` sets `startedDate` if it's missing. |
+| `deleteBook(id)` | Also removes its +1. |
+
+Book +1s carry `source: { type: 'book', id }` and are read-only, like card and plan entries.
+
 ## Settings
 
 | Function | |
 |---|---|
-| `getSettings()` | `{ contentGoalId? }` |
-| `updateSettings({ contentGoalId: id \| null })` | The default goal for new cards. It must be linkable. Deleting that goal clears it. |
+| `getSettings()` | `{ contentGoalId?, readingGoalId? }` |
+| `updateSettings({ contentGoalId?, readingGoalId? })` | The default goals for new cards and new books (`null` clears). They must be linkable. Deleting the goal clears the setting. |
 
 A goal that cards count toward can't stop being linkable (`updateGoal` → `CONFLICT`). Deleting it leaves its cards
 in place, unlinked.

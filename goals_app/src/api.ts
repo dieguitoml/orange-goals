@@ -1,5 +1,10 @@
 import type {
   AppSettings,
+  Book,
+  BookFilter,
+  BookInput,
+  BookPatch,
+  BookStatus,
   DailyPriorities,
   Plan,
   PlanInput,
@@ -150,9 +155,22 @@ export interface GoalsBackend {
   /** Thought → first free priority slot of `date` (CONFLICT when all three are taken). */
   inboxToPriority(id: string, date: LocalDate): Promise<DailyPriorities>;
 
+  // ---- Bookshelf ----
+  /** Reading, then want to read (newest first), then finished (latest first). */
+  listBooks(filter?: BookFilter): Promise<Book[]>;
+  getBook(id: string): Promise<Book>;
+  /** Links to `settings.readingGoalId` unless `goalId` is given (`null` = none). */
+  createBook(input: BookInput): Promise<Book>;
+  /** Changing `goalId` or a finished book's `finishedDate` moves its +1. */
+  updateBook(id: string, patch: BookPatch): Promise<Book>;
+  /** To `finished`: +1 on the linked goal (dated `date`, default today). Leaving it removes the +1. */
+  setBookStatus(id: string, status: BookStatus, options?: { date?: LocalDate }): Promise<Book>;
+  /** Also removes its +1. */
+  deleteBook(id: string): Promise<void>;
+
   // ---- Settings ----
   getSettings(): Promise<AppSettings>;
-  /** `contentGoalId` must be a numeric goal that adds up (VALIDATION otherwise). */
+  /** `contentGoalId` / `readingGoalId` must be linkable (VALIDATION otherwise). */
   updateSettings(patch: SettingsPatch): Promise<AppSettings>;
 
   exportData(): Promise<BackupFile>;

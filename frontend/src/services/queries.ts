@@ -4,6 +4,9 @@ import { toast } from 'sonner'
 import type {
   AreaInput,
   AreaPatch,
+  BookInput,
+  BookPatch,
+  BookStatus,
   ContentInput,
   ContentPatch,
   ContentStage,
@@ -42,6 +45,8 @@ export const qk = {
   plan: (id: string) => ['plan', id] as const,
   plans: (start: LocalDate, end: LocalDate) => ['plans', start, end] as const,
   today: ['today'] as const,
+  books: ['books'] as const,
+  book: (id: string) => ['books', id] as const,
   mandala: ['mandala'] as const,
   content: ['content'] as const,
   contentItem: (id: string) => ['content', id] as const,
@@ -73,6 +78,9 @@ export const usePlan = (id: string | undefined) =>
 export const usePlans = (start: LocalDate, end: LocalDate) =>
   useQuery({ queryKey: qk.plans(start, end), queryFn: () => api.listPlans(start, end), placeholderData: (prev) => prev })
 export const useToday = () => useQuery({ queryKey: qk.today, queryFn: () => api.getToday() })
+export const useBooks = () => useQuery({ queryKey: qk.books, queryFn: () => api.listBooks() })
+export const useBook = (id: string | undefined) =>
+  useQuery({ queryKey: qk.book(id ?? ''), queryFn: () => api.getBook(id!), enabled: !!id, retry: false })
 export const useMandala = () => useQuery({ queryKey: qk.mandala, queryFn: () => api.getMandala() })
 export const useContent = () => useQuery({ queryKey: qk.content, queryFn: () => api.listContent() })
 export const useContentItem = (id: string | undefined) =>
@@ -218,6 +226,23 @@ export const useInboxToPriority = () =>
     silentValidation: true,
     conflictMessage: 'Today already has 3 priorities',
   })
+
+export const useCreateBook = () =>
+  useWrite(
+    async (input: BookInput) => {
+      const book = await api.createBook(input)
+      void askPersistence()
+      return book
+    },
+    { silentValidation: true },
+  )
+export const useUpdateBook = () =>
+  useWrite(({ id, patch }: { id: string; patch: BookPatch }) => api.updateBook(id, patch), { silentValidation: true })
+export const useSetBookStatus = () =>
+  useWrite(({ id, status, date }: { id: string; status: BookStatus; date?: LocalDate }) => api.setBookStatus(id, status, date ? { date } : undefined), {
+    silentValidation: true,
+  })
+export const useDeleteBook = () => useWrite((id: string) => api.deleteBook(id), { success: 'Book deleted' })
 
 export const useUpdateSettings = () => useWrite((patch: SettingsPatch) => api.updateSettings(patch), { silentValidation: true })
 

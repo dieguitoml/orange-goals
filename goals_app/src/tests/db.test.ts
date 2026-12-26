@@ -68,3 +68,18 @@ describe('IndexedDB upgrade to v3', () => {
     expect(await b.listPlans('2027-01-01', '2027-01-31')).toEqual([]);
   });
 });
+
+describe('IndexedDB upgrade to v4', () => {
+  it('opens a v3 database and adds the books table', async () => {
+    const { default: Dexie } = await import('dexie');
+    const v3 = new Dexie('upgrade_v3');
+    v3.version(1).stores({ areas: 'id', goals: 'id, areaId', entries: 'id, goalId, [goalId+date]', meta: 'key' });
+    v3.version(2).stores({ content: 'id, stage, goalId', inbox: 'id, createdAt' });
+    v3.version(3).stores({ plans: 'id, date, goalId, contentId', planStates: 'id, planId', priorities: 'date' });
+    await v3.table('priorities').put({ date: '2027-01-01', slots: [{ id: 'p', text: 'kept' }, null, null] });
+    v3.close();
+    const b = createDexieBackend(new GoalsDB('upgrade_v3'));
+    expect((await b.getPriorities('2027-01-01')).slots[0]?.text).toBe('kept');
+    expect(await b.listBooks()).toEqual([]);
+  });
+});

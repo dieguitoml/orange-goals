@@ -3,7 +3,7 @@
  * book finished) owns exactly one entry on its linked goal. The entry id is derived from the
  * source, so syncing and rebuilding are idempotent. Pure: backends load, call, and save.
  */
-import type { BackupData, ContentItem, EntrySource, Goal, LocalDate, Plan, PlanState, ProgressEntry } from '../types';
+import type { BackupData, Book, ContentItem, EntrySource, Goal, LocalDate, Plan, PlanState, ProgressEntry } from '../types';
 import { nowIso, today } from '../utils/dates';
 import { DataError } from '../utils/errors';
 import { entrySchema } from '../validation';
@@ -43,6 +43,8 @@ export interface SourceWant {
 
 export const contentWant = (c: ContentItem): SourceWant | null =>
   c.stage === 'posted' && c.goalId && c.postedDate ? { goalId: c.goalId, date: c.postedDate } : null;
+
+export const bookWant = (b: Book): SourceWant | null => (b.status === 'finished' && b.goalId && b.finishedDate ? { goalId: b.goalId, date: b.finishedDate } : null);
 
 /** A ticked occurrence of a linked plan counts on its date. */
 export const planWant = (plan: Plan, state: PlanState | undefined): SourceWant | null =>
@@ -89,6 +91,7 @@ export function reconcileSources(data: BackupData): BackupData {
     ...(contentId && contentIds.has(contentId) ? { contentId } : {}),
   }));
   const planById = new Map(plans.map((p) => [p.id, p]));
+  const books = (data.books ?? []).map(({ goalId, ...b }) => (goalId && linkable.has(goalId) ? { ...b, goalId } : b));
   const planStates = (data.planStates ?? []).filter((s) => planById.has(s.planId));
   const habits = new Set(data.goals.filter((g) => g.kind === 'habit').map((g) => g.id));
   const manual = data.entries.filter((e) => !e.source);
@@ -106,14 +109,20 @@ export function reconcileSources(data: BackupData): BackupData {
   const regenerated = [
     ...content.flatMap((c) => make(contentWant(c), { type: 'content', id: c.id }, c.updatedAt)),
     ...planStates.flatMap((s) => make(planWant(planById.get(s.planId)!, s), planSource(s), s.doneAt ?? s.date)),
+    ...books.flatMap((b) => make(bookWant(b), { type: 'book', id: b.id }, b.updatedAt)),
   ];
-  const { contentGoalId, ...settings } = data.settings ?? {};
+  const { contentGoalId, readingGoalId, ...settings } = data.settings ?? {};
   return {
     ...data,
     content,
     plans,
     planStates,
+    books,
     entries: [...manual, ...regenerated],
-    settings: contentGoalId && linkable.has(contentGoalId) ? { ...settings, contentGoalId } : settings,
+    settings: {
+      ...settings,
+      ...(contentGoalId && linkable.has(contentGoalId) ? { contentGoalId } : {}),
+      ...(readingGoalId && linkable.has(readingGoalId) ? { readingGoalId } : {}),
+    },
   };
 }
