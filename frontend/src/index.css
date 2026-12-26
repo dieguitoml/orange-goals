@@ -1,0 +1,142 @@
+@import 'tailwindcss';
+
+/* Inter (variable), self-hosted for offline use: Latin subsets only to keep the precache small. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Calm "Health OS" palette: warm paper background, white cards, ink pills, pastel area tints. */
+:root {
+  --background: #f5f3ee;
+  --surface: #ffffff;
+  --surface-2: #eeebe4;
+  --foreground: #1f1f1c;
+  --muted: #7b786f;
+  --border: #e7e3da;
+  --ink: #1f1f1c;
+  --ink-foreground: #fbfaf7;
+  --track: #ebe7de;
+  --primary: #6f9a5c;
+  --soft: #e8efe1;
+  --good: #3f8a57;
+  --good-soft: #e1f0e5;
+  --warn: #b7791f;
+  --warn-soft: #f8ecd6;
+  --danger: #c2413a;
+  --danger-soft: #f8e1df;
+  --neutral-soft: #ecebe6;
+  --tint-strength: 22%;
+
+  --nav-height: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #141412;
+  --surface: #1d1d1a;
+  --surface-2: #272723;
+  --foreground: #f2f0ea;
+  --muted: #a39f95;
+  --border: #302f2a;
+  --ink: #f2f0ea;
+  --ink-foreground: #161614;
+  --track: #2e2d28;
+  --primary: #93bf7f;
+  --soft: #243022;
+  --good: #7fcf98;
+  --good-soft: #1d3325;
+  --warn: #f0b45c;
+  --warn-soft: #3a2d17;
+  --danger: #f08a80;
+  --danger-soft: #3d1f1c;
+  --neutral-soft: #2a2a26;
+  --tint-strength: 18%;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-track: var(--track);
+  --color-primary: var(--primary);
+  --color-soft: var(--soft);
+  --color-accent: var(--ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-neutral-soft: var(--neutral-soft);
+  --radius-card: 1.75rem;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-fade-up: fade-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--background);
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    overscroll-behavior-y: none;
+    min-height: 100dvh;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  #root { min-height: 100dvh; }
+  /* iOS zooms into inputs with font-size < 16px. */
+  input, select, textarea { font-size: 16px; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 10px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .emoji { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; line-height: 1; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  /* Pastel card tint from an area's color: mixes it into the surface, so it works in dark mode too. */
+  .area-tint { background-color: color-mix(in oklab, var(--area) var(--tint-strength), var(--surface)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
