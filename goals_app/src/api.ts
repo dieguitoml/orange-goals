@@ -16,6 +16,9 @@ import type {
   ImportMode,
   ImportResult,
   LocalDate,
+  Mandala,
+  MandalaPatch,
+  MandalaPillarPatch,
   MilestoneGoal,
   MilestoneInput,
   MilestonePatch,
@@ -70,6 +73,13 @@ export interface GoalsBackend {
   getAreaSummary(areaId: string, date?: LocalDate): Promise<AreaSummary>;
   getDashboard(date?: LocalDate): Promise<Dashboard>;
   getGoalTrend(goalId: string): Promise<TrendPoint[]>;
+
+  /** `null` until something is written in it. */
+  getMandala(): Promise<Mandala | null>;
+  updateMandala(patch: MandalaPatch): Promise<Mandala>;
+  /** `index` is 0–7. */
+  updateMandalaPillar(index: number, patch: MandalaPillarPatch): Promise<Mandala>;
+  clearMandala(): Promise<void>;
 
   exportData(): Promise<BackupFile>;
   /** Accepts the parsed object or the file's JSON text. */

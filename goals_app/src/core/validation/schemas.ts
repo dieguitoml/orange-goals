@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION } from '../types';
+import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, MANDALA_SIZE } from '../types';
 import { isValidLocalDate } from '../utils/dates';
 
 /** Zod schemas mirroring the exported interfaces. Used at every trust boundary. */
@@ -134,6 +134,23 @@ export const entryPatchSchema = z.strictObject({
 export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });
 export const importModeSchema = z.enum(['replace', 'merge']);
 
+// ---- Mandala chart (texts may be empty: the chart is filled in little by little) ----
+
+const cellSchema = z.string().trim().max(120);
+const eightOf = <T extends z.ZodType>(item: T) => z.array(item).length(MANDALA_SIZE);
+const mandalaActionSchema = z
+  .object({ title: cellSchema, done: z.boolean() })
+  .transform(({ title, done }) => ({ title, done: done && title !== '' }));
+
+export const mandalaSchema = z.object({
+  goal: cellSchema,
+  pillars: eightOf(z.object({ title: cellSchema, actions: eightOf(mandalaActionSchema) })),
+  updatedAt: isoTimestampSchema,
+});
+export const mandalaPatchSchema = z.strictObject({ goal: cellSchema.optional(), pillarTitles: eightOf(cellSchema).optional() });
+export const mandalaPillarPatchSchema = z.strictObject({ title: cellSchema.optional(), actions: eightOf(mandalaActionSchema).optional() });
+export const mandalaPillarIndexSchema = z.number().int().min(0).max(MANDALA_SIZE - 1);
+
 // ---- Backup ----
 
 export const backupFileSchema = z
@@ -142,7 +159,7 @@ export const backupFileSchema = z
     schemaVersion: z.literal(BACKUP_SCHEMA_VERSION),
     exportedAt: isoTimestampSchema,
     appVersion: z.string(),
-    data: z.object({ areas: z.array(areaSchema), goals: z.array(goalSchema), entries: z.array(entrySchema) }),
+    data: z.object({ areas: z.array(areaSchema), goals: z.array(goalSchema), entries: z.array(entrySchema), mandala: mandalaSchema.optional() }),
   })
   .superRefine(({ data }, ctx) => {
     const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });

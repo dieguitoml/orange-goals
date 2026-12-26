@@ -105,6 +105,19 @@ The optional `date` shows the state at the end of that day; by default it is now
 The calculations are exported as pure functions too: `computeCurrent`, `computePercent`,
 `computeExpectedPercent`, `computePace`, `projectFinish`, `computeGoalProgress`, `computeTrend`.
 
+## Mandala chart
+
+One 9×9 chart: a main goal, 8 focus areas ("pillars") around it, and 8 actions around each. Texts
+may be empty, up to 120 characters. It is separate from areas and goals and does not count towards
+their progress.
+
+| Function | Notes |
+|---|---|
+| `getMandala()` | `null` until something is written. Otherwise always 8 pillars with 8 actions each, in reading order around the center. |
+| `updateMandala({ goal?, pillarTitles? })` | The center block. `pillarTitles` lists all 8. |
+| `updateMandalaPillar(index, { title?, actions? })` | One outer block, `index` 0–7. `actions` lists all 8 as `{ title, done }`. |
+| `clearMandala()` | Deletes the chart. Cannot be undone. |
+
 ## Backup
 
 | Function | Notes |
@@ -113,6 +126,6 @@ The calculations are exported as pure functions too: `computeCurrent`, `computeP
 | `importData(file, { mode })` | Takes the object or the file's text. Checked completely before writing, and written all or nothing. Returns imported and skipped counts. |
 
 - `mode: 'replace'` deletes everything first. Ask the user to confirm.
-- `mode: 'merge'` adds what is missing. When a goal exists on both sides the most recently updated one wins; areas and entries that already exist stay as they are.
+- `mode: 'merge'` adds what is missing. When a goal or the mandala chart exists on both sides the most recently updated one wins; areas and entries that already exist stay as they are.
 
 Clearing the browser's site data deletes the goals, so remind the user to export now and then.

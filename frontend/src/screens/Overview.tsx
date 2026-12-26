@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { daysBetween, parseLocalDate, type Dashboard } from '@backend'
 import { AreaBadge, areaStyle } from '@/components/AreaBadge'
+import { MandalaSection } from '@/components/mandala/MandalaSection'
 import { useDashboard } from '@/services/queries'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -90,6 +91,8 @@ function Overview({ dash }: { dash: Dashboard }) {
           ))}
         </div>
       </section>
+
+      <MandalaSection />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-6">
         <section>

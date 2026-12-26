@@ -128,6 +128,8 @@
   .emoji { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; line-height: 1; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
+  /* Mandala chart: a finished action is a deeper shade of its focus area's tint. */
+  .mandala-done { background-color: color-mix(in oklab, var(--area) 50%, var(--surface)); }
   /* Pastel card tint from an area's color: mixes it into the surface, so it works in dark mode too. */
   .area-tint { background-color: color-mix(in oklab, var(--area) var(--tint-strength), var(--surface)); }
 }

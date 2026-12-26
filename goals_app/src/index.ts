@@ -17,6 +17,7 @@ export * from './core/types';
 export * from './core/constants';
 export * from './core/utils';
 export * from './core/progress';
+export { emptyMandala } from './core/mandala';
 export { createDexieBackend } from './data/dexieBackend';
 export { GoalsDB } from './data/database';
 export { createMemoryBackend } from './mock/memoryBackend';

@@ -37,7 +37,7 @@ export function parseBackup(input: unknown): BackupFile {
 
 /**
  * Decides which records of a backup to write. In merge mode an existing record is only replaced
- * by a goal with a newer `updatedAt`; areas and entries that already exist are kept as they are.
+ * by a goal (or mandala chart) with a newer `updatedAt`; areas and entries that already exist are kept as they are.
  */
 export function planImport(incoming: BackupData, existing: BackupData, mode: ImportMode): { write: BackupData; result: ImportResult } {
   const pick = <T extends { id: string }>(items: T[], current: T[], wins: (item: T, cur: T) => boolean): [T[], ImportCounts] => {
@@ -51,5 +51,16 @@ export function planImport(incoming: BackupData, existing: BackupData, mode: Imp
   const [areas, areaCounts] = pick(incoming.areas, existing.areas, () => false);
   const [goals, goalCounts] = pick(incoming.goals, existing.goals, (a, b) => Date.parse(a.updatedAt) > Date.parse(b.updatedAt));
   const [entries, entryCounts] = pick(incoming.entries, existing.entries, () => false);
-  return { write: { areas, goals, entries }, result: { mode, areas: areaCounts, goals: goalCounts, entries: entryCounts } };
+  const current = mode === 'merge' ? existing.mandala : undefined;
+  const mandala = incoming.mandala && (!current || Date.parse(incoming.mandala.updatedAt) > Date.parse(current.updatedAt)) ? incoming.mandala : undefined;
+  return {
+    write: { areas, goals, entries, ...(mandala ? { mandala } : {}) },
+    result: {
+      mode,
+      areas: areaCounts,
+      goals: goalCounts,
+      entries: entryCounts,
+      mandala: { imported: mandala ? 1 : 0, skipped: incoming.mandala && !mandala ? 1 : 0 },
+    },
+  };
 }

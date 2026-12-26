@@ -1,7 +1,7 @@
 /** TanStack Query bindings over the backend adapter. Screens import from here. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { AreaInput, AreaPatch, EntryInput, EntryPatch, GoalInput, GoalPatch, GoalStatus, ImportMode, MilestoneInput, MilestonePatch } from '@backend'
+import type { AreaInput, AreaPatch, EntryInput, EntryPatch, GoalInput, GoalPatch, GoalStatus, ImportMode, MandalaPatch, MandalaPillarPatch, MilestoneInput, MilestonePatch } from '@backend'
 import { api } from './backend'
 import { fieldErrors, toastError } from '@/lib/errors'
 
@@ -15,6 +15,7 @@ export const qk = {
   progress: (id: string) => ['progress', id] as const,
   trend: (id: string) => ['trend', id] as const,
   entries: (id: string) => ['entries', id] as const,
+  mandala: ['mandala'] as const,
   storage: ['storage'] as const,
 }
 
@@ -32,6 +33,7 @@ export const useGoalProgress = (id: string) => useQuery({ queryKey: qk.progress(
 export const useGoalTrend = (id: string) => useQuery({ queryKey: qk.trend(id), queryFn: () => api.getGoalTrend(id), retry: false })
 export const useEntries = (id: string, enabled = true) =>
   useQuery({ queryKey: qk.entries(id), queryFn: () => api.listEntries(id), enabled })
+export const useMandala = () => useQuery({ queryKey: qk.mandala, queryFn: () => api.getMandala() })
 export const useStorageEstimate = () => useQuery({ queryKey: qk.storage, queryFn: () => api.getStorageEstimate() })
 
 // ── Mutations ────────────────────────────────────────────────────────────
@@ -97,6 +99,16 @@ export const useToggleMilestone = () => useWrite(({ goalId, id }: { goalId: stri
 export const useReorderMilestones = () =>
   useWrite(({ goalId, ids }: { goalId: string; ids: string[] }) => api.reorderMilestones(goalId, ids))
 export const useRemoveMilestone = () => useWrite(({ goalId, id }: { goalId: string; id: string }) => api.removeMilestone(goalId, id))
+
+export const useUpdateMandala = () =>
+  useWrite(async (patch: MandalaPatch) => {
+    const mandala = await api.updateMandala(patch)
+    void askPersistence()
+    return mandala
+  })
+export const useUpdateMandalaPillar = () =>
+  useWrite(({ index, patch }: { index: number; patch: MandalaPillarPatch }) => api.updateMandalaPillar(index, patch))
+export const useClearMandala = () => useWrite(() => api.clearMandala(), { success: 'Mandala chart deleted' })
 
 export const useCreateArea = () => useWrite((input: AreaInput) => api.createArea(input), { success: 'Area added', silentValidation: true })
 export const useUpdateArea = () =>

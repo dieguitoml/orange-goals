@@ -2,8 +2,9 @@ import type { GoalsBackend } from '../api';
 import { buildBackup, parseBackup, planImport } from '../core/backup';
 import { SEED_AREAS } from '../core/constants';
 import * as ops from '../core/goals';
+import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
-import type { BackupData, Goal, MilestoneGoal, ProgressEntry } from '../core/types';
+import type { BackupData, Goal, Mandala, MilestoneGoal, ProgressEntry } from '../core/types';
 import { guard } from '../core/utils/errors';
 import { entryRangeSchema, importModeSchema } from '../core/validation';
 import { createDemoData } from './demoData';
@@ -16,13 +17,14 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
   const areas = new Map(initial?.areas.map((a) => [a.id, a]));
   const goals = new Map(initial?.goals.map((g) => [g.id, g]));
   const entries = new Map(initial?.entries.map((e) => [e.id, e]));
+  let mandala: Mandala | null = initial?.mandala ?? null;
   let seeded = initial !== null;
 
   const findArea = (id: string) => ops.requireFound(areas.get(id), 'Area', id);
   const findGoal = (id: string) => ops.requireFound(goals.get(id), 'Goal', id);
   const findEntry = (id: string) => ops.requireFound(entries.get(id), 'Entry', id);
   const entriesOf = (goalId: string) => [...entries.values()].filter((e) => e.goalId === goalId);
-  const all = (): BackupData => ({ areas: [...areas.values()], goals: [...goals.values()], entries: [...entries.values()] });
+  const all = (): BackupData => ({ areas: [...areas.values()], goals: [...goals.values()], entries: [...entries.values()], ...(mandala ? { mandala } : {}) });
 
   /** Clones the result, as IndexedDB does, so that callers cannot modify the stored data. */
   const run = <T>(context: string, fn: () => T): Promise<T> => guard(context, async () => structuredClone(fn()));
@@ -116,15 +118,27 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
     getDashboard: (date) => run('Get dashboard', () => buildDashboard(all(), date)),
     getGoalTrend: (goalId) => run('Get trend', () => computeTrend(findGoal(goalId), entriesOf(goalId))),
 
+    getMandala: () => run('Get mandala chart', () => mandala),
+    updateMandala: (patch) => run('Update mandala chart', () => (mandala = patchMandala(mandala, patch))),
+    updateMandalaPillar: (index, patch) => run('Update mandala chart', () => (mandala = patchMandalaPillar(mandala, index, patch))),
+    clearMandala: () =>
+      run('Clear mandala chart', () => {
+        mandala = null;
+      }),
+
     exportData: () => run('Export data', () => buildBackup(all())),
     importData: (file, options) =>
       run('Import data', () => {
         const mode = importModeSchema.parse(options?.mode);
         const plan = planImport(parseBackup(file).data, all(), mode);
-        if (mode === 'replace') [areas, goals, entries].forEach((table) => table.clear());
+        if (mode === 'replace') {
+          [areas, goals, entries].forEach((table) => table.clear());
+          mandala = null;
+        }
         plan.write.areas.forEach((a) => areas.set(a.id, a));
         plan.write.goals.forEach((g) => goals.set(g.id, g));
         plan.write.entries.forEach((e) => entries.set(e.id, e));
+        mandala = plan.write.mandala ?? mandala;
         return plan.result;
       }),
   };
