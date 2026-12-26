@@ -19,8 +19,12 @@ import type {
   MilestoneInput,
   MilestonePatch,
   MoveContentOptions,
+  PlanInput,
+  PlanPatch,
+  PlanType,
   SettingsPatch,
 } from '@backend'
+import { isDataError } from '@backend'
 import { api } from './backend'
 import { fieldErrors, toastError } from '@/lib/errors'
 
@@ -36,6 +40,8 @@ export const qk = {
   entries: (id: string) => ['entries', id] as const,
   entriesRange: (id: string, from: LocalDate, to: LocalDate) => ['entries', id, from, to] as const,
   plan: (id: string) => ['plan', id] as const,
+  plans: (start: LocalDate, end: LocalDate) => ['plans', start, end] as const,
+  today: ['today'] as const,
   mandala: ['mandala'] as const,
   content: ['content'] as const,
   contentItem: (id: string) => ['content', id] as const,
@@ -62,6 +68,11 @@ export const useEntries = (id: string, enabled = true) =>
 /** Entries in [from, to]: for habits, which days are checked in (and by what). */
 export const useEntriesRange = (id: string, from: LocalDate, to: LocalDate) =>
   useQuery({ queryKey: qk.entriesRange(id, from, to), queryFn: () => api.listEntries(id, { from, to }) })
+export const usePlan = (id: string | undefined) =>
+  useQuery({ queryKey: qk.plan(id ?? ''), queryFn: () => api.getPlan(id!), enabled: !!id, retry: false })
+export const usePlans = (start: LocalDate, end: LocalDate) =>
+  useQuery({ queryKey: qk.plans(start, end), queryFn: () => api.listPlans(start, end), placeholderData: (prev) => prev })
+export const useToday = () => useQuery({ queryKey: qk.today, queryFn: () => api.getToday() })
 export const useMandala = () => useQuery({ queryKey: qk.mandala, queryFn: () => api.getMandala() })
 export const useContent = () => useQuery({ queryKey: qk.content, queryFn: () => api.listContent() })
 export const useContentItem = (id: string | undefined) =>
@@ -76,7 +87,10 @@ export const useStorageEstimate = () => useQuery({ queryKey: qk.storage, queryFn
  * Every write can change summaries everywhere (dashboard, area %, trend), and the data set is tiny,
  * so refresh everything except the one-time init.
  */
-function useWrite<A, R>(fn: (args: A) => Promise<R>, opts: { success?: string | ((r: R) => string); silentValidation?: boolean } = {}) {
+function useWrite<A, R>(
+  fn: (args: A) => Promise<R>,
+  opts: { success?: string | ((r: R) => string); silentValidation?: boolean; conflictMessage?: string } = {},
+) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
@@ -86,6 +100,7 @@ function useWrite<A, R>(fn: (args: A) => Promise<R>, opts: { success?: string | 
     onError: (e) => {
       // VALIDATION errors are shown inline by the form; everything else is a toast.
       if (opts.silentValidation && fieldErrors(e)) return
+      if (opts.conflictMessage && isDataError(e) && e.code === 'CONFLICT') return void toast.error(opts.conflictMessage)
       toastError(e)
     },
     onSettled: () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'init' }),
@@ -175,6 +190,34 @@ export const useCaptureThought = () =>
 export const useDeleteInboxItem = () => useWrite((id: string) => api.deleteInboxItem(id))
 export const useInboxToContent = () =>
   useWrite(({ id, input }: { id: string; input?: Omit<ContentInput, 'title' | 'stage'> }) => api.inboxToContent(id, input), { silentValidation: true })
+
+export const useCreatePlan = () =>
+  useWrite(
+    async (input: PlanInput) => {
+      const plan = await api.createPlan(input)
+      void askPersistence()
+      return plan
+    },
+    { silentValidation: true },
+  )
+export const useUpdatePlan = () =>
+  useWrite(({ id, patch }: { id: string; patch: PlanPatch }) => api.updatePlan(id, patch), { silentValidation: true })
+export const useDeletePlan = () => useWrite((id: string) => api.deletePlan(id), { success: 'Plan deleted' })
+export const useTogglePlanDone = () =>
+  useWrite(({ planId, date }: { planId: string; date: LocalDate }) => api.togglePlanDone(planId, date))
+export const useSetPlanSkipped = () =>
+  useWrite(({ planId, date, skipped }: { planId: string; date: LocalDate; skipped: boolean }) => api.setPlanSkipped(planId, date, skipped))
+
+export const useSetPriority = () =>
+  useWrite(({ date, slot, text }: { date: LocalDate; slot: number; text: string | null }) => api.setPriority(date, slot, text), { silentValidation: true })
+export const useTogglePriority = () => useWrite(({ date, slot }: { date: LocalDate; slot: number }) => api.togglePriority(date, slot))
+export const useInboxToPlan = () =>
+  useWrite(({ id, input }: { id: string; input: { date: LocalDate; time?: string; type?: PlanType } }) => api.inboxToPlan(id, input), { silentValidation: true })
+export const useInboxToPriority = () =>
+  useWrite(({ id, date }: { id: string; date: LocalDate }) => api.inboxToPriority(id, date), {
+    silentValidation: true,
+    conflictMessage: 'Today already has 3 priorities',
+  })
 
 export const useUpdateSettings = () => useWrite((patch: SettingsPatch) => api.updateSettings(patch), { silentValidation: true })
 

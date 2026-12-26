@@ -17,12 +17,12 @@ type HabitProgress = NonNullable<GoalProgress['habit']>
 export const adherenceText = (h: HabitProgress) => (h.adherencePercent == null ? 'New' : pct(h.adherencePercent))
 
 /** "🔥 4 · best 9" */
-export function StreakText({ habit, className }: { habit: HabitProgress; className?: string }) {
+export function StreakText({ habit, className, hideBest }: { habit: HabitProgress; className?: string; hideBest?: boolean }) {
   return (
-    <span className={cn('tabular inline-flex items-center gap-1', className)}>
+    <span className={cn('tabular inline-flex shrink-0 items-center gap-1 whitespace-nowrap', className)}>
       <Emoji className="text-[0.95em]">🔥</Emoji>
       <span className="font-semibold">{habit.streak}</span>
-      <span className="text-muted">· best {habit.bestStreak}</span>
+      {!hideBest && <span className="text-muted">· best {habit.bestStreak}</span>}
     </span>
   )
 }

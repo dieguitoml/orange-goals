@@ -13,7 +13,7 @@ const pill = (active: boolean) =>
     active ? 'bg-ink text-ink-foreground shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-foreground',
   )
 
-/** Pill tabs: Overview + one per area. Scrolls horizontally on a phone. */
+/** Pill tabs: Today · Overview · areas… · Content · Calendar. Scrolls horizontally on a phone. */
 function AreaTabs() {
   const areas = useAreas()
   const ref = useRef<HTMLDivElement>(null)
@@ -25,11 +25,11 @@ function AreaTabs() {
     <nav aria-label="Areas" className="-mx-4 sm:mx-0">
       <div ref={ref} className="no-scrollbar flex gap-1 overflow-x-auto px-4 py-1 sm:flex-wrap sm:px-0">
         <NavLink to="/" end className={({ isActive }) => pill(isActive)}>
-          Overview
+          <Emoji className="text-[15px]">☀️</Emoji>
+          Today
         </NavLink>
-        <NavLink to="/content" className={({ isActive }) => pill(isActive)}>
-          <Emoji className="text-[15px]">🎥</Emoji>
-          Content
+        <NavLink to="/overview" className={({ isActive }) => pill(isActive)}>
+          Overview
         </NavLink>
         {areas.data?.map((a) => (
           <NavLink key={a.id} to={`/area/${a.id}`} className={({ isActive }) => pill(isActive)}>
@@ -37,6 +37,14 @@ function AreaTabs() {
             {a.name}
           </NavLink>
         ))}
+        <NavLink to="/content" className={({ isActive }) => pill(isActive)}>
+          <Emoji className="text-[15px]">🎥</Emoji>
+          Content
+        </NavLink>
+        <NavLink to="/calendar" className={({ isActive }) => pill(isActive)}>
+          <Emoji className="text-[15px]">🗓️</Emoji>
+          Calendar
+        </NavLink>
       </div>
     </nav>
   )
@@ -49,12 +57,14 @@ export function AppShell() {
   const onSettings = pathname.startsWith('/settings')
   const onGoal = pathname.startsWith('/goal/')
   const onContent = pathname.startsWith('/content')
+  const onPlans = pathname === '/' || pathname.startsWith('/calendar')
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const newIdea = () => {
+  /** Content and plans open their "new" sheet from a `new=1` URL param on their own screen. */
+  const openNew = () => {
     const next = new URLSearchParams(params)
     next.set('new', '1')
-    navigate(`/content?${next}`, { replace: true })
+    navigate(`${pathname}?${next}`, { replace: true })
   }
   // The board needs room for five columns on a desktop.
   const width = onContent ? 'lg:max-w-6xl' : 'lg:max-w-4xl'
@@ -97,13 +107,13 @@ export function AppShell() {
       {!onSettings && !onGoal && (
         <button
           type="button"
-          onClick={() => (onContent ? newIdea() : newGoal(areaMatch?.params.areaId))}
+          onClick={() => (onContent || onPlans ? openNew() : newGoal(areaMatch?.params.areaId))}
           className={cn(
             'fixed bottom-[calc(var(--safe-bottom)+20px)] z-40 flex h-14 items-center gap-2 rounded-full bg-ink pl-5 pr-6 text-[15px] font-semibold text-ink-foreground shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] transition active:scale-95',
             onContent ? 'right-[max(20px,calc((100vw-72rem)/2+20px))]' : 'right-[max(20px,calc((100vw-56rem)/2+20px))]',
           )}
         >
-          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'New idea' : 'New goal'}
+          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'New idea' : onPlans ? 'New plan' : 'New goal'}
         </button>
       )}
     </div>

@@ -11,9 +11,11 @@ import { NewGoalProvider } from './lib/newGoal'
 import { useInitialize } from './services/queries'
 import { OverviewScreen } from './screens/Overview'
 import { AreaScreen } from './screens/Area'
+import { TodayScreen } from './screens/Today'
 
 const GoalDetailScreen = lazy(() => import('./screens/GoalDetail').then((m) => ({ default: m.GoalDetailScreen })))
 const ContentScreen = lazy(() => import('./screens/Content').then((m) => ({ default: m.ContentScreen })))
+const CalendarScreen = lazy(() => import('./screens/Calendar').then((m) => ({ default: m.CalendarScreen })))
 const SettingsScreen = lazy(() => import('./screens/Settings').then((m) => ({ default: m.SettingsScreen })))
 
 const queryClient = new QueryClient({
@@ -60,9 +62,11 @@ export function App() {
           <NewGoalProvider>
             <Routes>
               <Route element={<AppShell />}>
-                <Route index element={<OverviewScreen />} />
+                <Route index element={<TodayScreen />} />
+                <Route path="overview" element={<OverviewScreen />} />
                 <Route path="area/:areaId" element={<AreaScreen />} />
                 <Route path="content" element={<Lazy><ContentScreen /></Lazy>} />
+                <Route path="calendar" element={<Lazy><CalendarScreen /></Lazy>} />
                 <Route path="goal/:goalId" element={<Lazy><GoalDetailScreen /></Lazy>} />
                 <Route path="settings" element={<Lazy><SettingsScreen /></Lazy>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
