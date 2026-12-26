@@ -62,8 +62,6 @@ export const useEntries = (id: string, enabled = true) =>
 /** Entries in [from, to]: for habits, which days are checked in (and by what). */
 export const useEntriesRange = (id: string, from: LocalDate, to: LocalDate) =>
   useQuery({ queryKey: qk.entriesRange(id, from, to), queryFn: () => api.listEntries(id, { from, to }) })
-export const usePlan = (id: string | undefined) =>
-  useQuery({ queryKey: qk.plan(id ?? ''), queryFn: () => api.getPlan(id!), enabled: !!id, retry: false })
 export const useMandala = () => useQuery({ queryKey: qk.mandala, queryFn: () => api.getMandala() })
 export const useContent = () => useQuery({ queryKey: qk.content, queryFn: () => api.listContent() })
 export const useContentItem = (id: string | undefined) =>
