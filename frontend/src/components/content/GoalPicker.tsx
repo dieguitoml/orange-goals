@@ -43,7 +43,7 @@ export function GoalPicker({
         disabled={disabled || goals.isPending}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={invalid}
-        className="h-12 w-full appearance-none rounded-2xl border border-transparent bg-surface pl-4 pr-10 text-base text-foreground outline-none transition-colors focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-60 aria-[invalid=true]:border-danger"
+        className="h-12 w-full appearance-none rounded-2xl border border-transparent bg-surface-2/70 pl-4 pr-10 text-base text-foreground outline-none transition-colors focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-60 aria-[invalid=true]:border-danger"
       >
         <option value="">Sin meta</option>
         {habits.length > 0 && <optgroup label="Hábitos (marca el día)">{habits.map(option)}</optgroup>}

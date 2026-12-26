@@ -55,7 +55,7 @@ function TodayView({ t }: { t: Today }) {
 
       <CaptureBar inboxCount={t.inboxCount} />
 
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-6">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-x-6">
         <section>
           <SectionTitle
             action={
@@ -96,7 +96,7 @@ function TodayView({ t }: { t: Today }) {
           <SectionTitle>Hábitos de hoy</SectionTitle>
           <Card className="p-2">
             {t.habitsDue.length === 0 ? (
-              <p className="px-3 py-5 text-center text-sm text-muted">Todos tus hábitos están al día. 🌷</p>
+              <p className="px-3 py-5 text-center text-sm text-muted">Nada pendiente por hoy. 🌷</p>
             ) : (
               <ul>
                 {t.habitsDue.map(({ goal, progress }) =>

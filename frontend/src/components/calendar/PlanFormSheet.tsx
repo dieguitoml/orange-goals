@@ -198,7 +198,7 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
               value={contentId}
               onChange={(e) => setContentId(e.target.value)}
               aria-invalid={!!errors.contentId}
-              className="h-12 w-full appearance-none rounded-2xl border border-transparent bg-surface pl-4 pr-10 text-base text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+              className="h-12 w-full appearance-none rounded-2xl border border-transparent bg-surface-2/70 pl-4 pr-10 text-base text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
             >
               <option value="">Sin tarjeta</option>
               {cards.map((c) => (
