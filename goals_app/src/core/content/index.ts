@@ -84,10 +84,17 @@ export function closeGap(all: ContentItem[], removed: ContentItem): ContentItem[
   return sortContent(all.filter((c) => c.stage === removed.stage && c.id !== removed.id)).flatMap((c, order) => (c.order === order ? [] : [{ ...c, order }]));
 }
 
+/** Distinct topics, case-insensitive. Per topic the most used spelling wins; ties go to the capitalized one. */
 export function contentTopics(all: ContentItem[]): string[] {
-  const seen = new Map<string, string>();
-  for (const c of all) if (c.topic && !seen.has(c.topic.toLowerCase())) seen.set(c.topic.toLowerCase(), c.topic);
-  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  const spellings = new Map<string, Map<string, number>>();
+  for (const { topic } of all) {
+    if (!topic) continue;
+    const forms = spellings.get(topic.toLowerCase()) ?? new Map<string, number>();
+    forms.set(topic, (forms.get(topic) ?? 0) + 1);
+    spellings.set(topic.toLowerCase(), forms);
+  }
+  const best = (forms: Map<string, number>) => [...forms].sort(([a, n], [b, m]) => m - n || (a < b ? -1 : 1))[0]![0];
+  return [...spellings.values()].map(best).sort((a, b) => a.localeCompare(b));
 }
 
 export function buildInboxItem(text: string): InboxItem {
