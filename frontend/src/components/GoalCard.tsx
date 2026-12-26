@@ -5,9 +5,11 @@ import { currentLabel, remainingLabel, shortDate } from '@/lib/format'
 import { ProgressBar, ProgressRing, RingPercent } from './ProgressRing'
 import { PaceChip } from './PaceChip'
 import { cn } from '@/lib/utils'
+import { HabitCard } from './habits/HabitCard'
 
 export function GoalCard({ item, area, className }: { item: GoalWithProgress; area?: Area; className?: string }) {
   const { goal, progress } = item
+  if (goal.kind === 'habit') return <HabitCard goal={goal} progress={progress} area={area} className={className} />
   const color = area?.color ?? 'var(--primary)'
   return (
     <Link

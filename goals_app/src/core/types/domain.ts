@@ -13,8 +13,8 @@ export interface Area {
 }
 
 export type GoalStatus = 'active' | 'done' | 'archived';
-/** Room for future kinds ('habit', 'journal'): add a member to the `Goal` union. */
-export type GoalKind = 'numeric' | 'milestone';
+/** Room for future kinds ('journal'): add a member to the `Goal` union. */
+export type GoalKind = 'numeric' | 'milestone' | 'habit';
 /** sum: entries are increments. latest: entries are readings of the current value. */
 export type Aggregation = 'sum' | 'latest';
 
@@ -52,7 +52,16 @@ export interface MilestoneGoal extends GoalBase {
   milestones: Milestone[];
 }
 
-export type Goal = NumericGoal | MilestoneGoal;
+/** Daily, or N times per Monday-to-Sunday week. */
+export type HabitFrequency = { per: 'day' } | { per: 'week'; times: number };
+
+/** Check-ins are entries with value 1, at most one per day. */
+export interface HabitGoal extends GoalBase {
+  kind: 'habit';
+  frequency: HabitFrequency;
+}
+
+export type Goal = NumericGoal | MilestoneGoal | HabitGoal;
 
 /** What wrote an entry automatically. Absent = logged by hand. */
 export interface EntrySource {
@@ -62,7 +71,7 @@ export interface EntrySource {
   date?: LocalDate;
 }
 
-/** A logged value of a numeric goal. */
+/** A logged value of a numeric goal, or a habit check-in (value 1). */
 export interface ProgressEntry {
   id: string;
   goalId: string;

@@ -50,7 +50,13 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
   const syncContent = async (item: ContentItem) => {
     const want = contentWant(item);
     const source = { type: 'content' as const, id: item.id };
-    const change = syncSourcedEntry(source, want, want ? await db.goals.get(want.goalId) : undefined, await db.entries.get(sourcedEntryId(source)));
+    const change = syncSourcedEntry(
+      source,
+      want,
+      want ? await db.goals.get(want.goalId) : undefined,
+      await db.entries.get(sourcedEntryId(source)),
+      want ? await entriesOf(want.goalId) : [],
+    );
     if (change.remove) await db.entries.delete(change.remove);
     if (change.put) await db.entries.put(change.put);
   };
@@ -154,9 +160,17 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
     listEntries: (goalId, range = {}) =>
       read('List entries', async () => {
         const { from = '', to = '\uffff' } = entryRangeSchema.parse(range);
-        ops.requireNumeric(await findGoal(goalId));
+        ops.requireEntryGoal(await findGoal(goalId));
         if (from > to) return [];
         return ops.sortEntries(await db.entries.where('[goalId+date]').between([goalId, from], [goalId, to], true, true).toArray());
+      }),
+
+    checkIn: (goalId, date) => write('Check in', async () => saveEntry(ops.buildCheckIn(await findGoal(goalId), date, await entriesOf(goalId)))),
+    undoCheckIn: (goalId, date) =>
+      write('Undo check-in', async () => {
+        ops.requireHabit(await findGoal(goalId));
+        const entry = ops.requireFound((await entriesOf(goalId)).find((e) => e.date === date), 'Check-in', `${goalId} on ${date}`);
+        await db.entries.delete(requireManualEntry(entry).id);
       }),
 
     addMilestone: (goalId, input) => editMilestones('Add milestone', goalId, (g) => ops.addMilestoneTo(g, input)),

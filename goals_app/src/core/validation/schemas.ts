@@ -33,6 +33,11 @@ export const milestoneSchema = z.object({
   order: orderSchema,
 });
 
+export const frequencySchema = z.discriminatedUnion('per', [
+  z.strictObject({ per: z.literal('day') }),
+  z.strictObject({ per: z.literal('week'), times: z.number().int().min(1).max(7) }),
+]);
+
 const goalBase = {
   id: idSchema,
   areaId: idSchema,
@@ -56,6 +61,7 @@ export const goalSchema = z
       aggregation: aggregationSchema,
     }),
     z.object({ ...goalBase, kind: z.literal('milestone'), milestones: z.array(milestoneSchema) }),
+    z.object({ ...goalBase, kind: z.literal('habit'), frequency: frequencySchema }),
   ])
   .superRefine((g, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
@@ -63,7 +69,7 @@ export const goalSchema = z
     if (g.kind === 'numeric') {
       if (g.targetValue === g.startValue) issue('targetValue', 'Must differ from the start value');
       else if (g.aggregation === 'sum' && g.targetValue < g.startValue) issue('targetValue', 'Must be above the start value when progress is summed');
-    } else if (new Set(g.milestones.map((m) => m.id)).size !== g.milestones.length) {
+    } else if (g.kind === 'milestone' && new Set(g.milestones.map((m) => m.id)).size !== g.milestones.length) {
       issue('milestones', 'Duplicate milestone id');
     }
   });
@@ -133,6 +139,7 @@ export const goalInputSchema = z.discriminatedUnion('kind', [
     aggregation: aggregationSchema,
   }),
   z.strictObject({ ...goalInputBase, kind: z.literal('milestone'), milestones: z.array(milestoneInputSchema).default([]) }),
+  z.strictObject({ ...goalInputBase, kind: z.literal('habit'), frequency: frequencySchema }),
 ]);
 
 const goalPatchBase = {
@@ -153,6 +160,7 @@ export const goalPatchSchemas = {
     aggregation: aggregationSchema.optional(),
   }),
   milestone: z.strictObject(goalPatchBase),
+  habit: z.strictObject({ ...goalPatchBase, frequency: frequencySchema.optional() }),
 };
 
 export const entryInputSchema = z.strictObject({ date: localDateSchema.optional(), value: z.number(), note: noteSchema.optional() });
@@ -234,5 +242,12 @@ export const backupFileSchema = z
     const areaIds = new Set(data.areas.map((a) => a.id));
     const kinds = new Map(data.goals.map((g) => [g.id, g.kind]));
     data.goals.forEach((g, i) => areaIds.has(g.areaId) || issue('goals', i, `Unknown area "${g.areaId}"`));
-    data.entries.forEach((e, i) => kinds.get(e.goalId) === 'numeric' || issue('entries', i, `No numeric goal "${e.goalId}"`));
+    data.entries.forEach((e, i) => ['numeric', 'habit'].includes(kinds.get(e.goalId) ?? '') || issue('entries', i, `No numeric or habit goal "${e.goalId}"`));
+    const checkIns = new Set<string>();
+    data.entries.forEach((e, i) => {
+      if (kinds.get(e.goalId) !== 'habit') return;
+      const key = `${e.goalId}|${e.date}`;
+      if (checkIns.has(key)) issue('entries', i, `Two check-ins on ${e.date} for "${e.goalId}"`);
+      checkIns.add(key);
+    });
   });

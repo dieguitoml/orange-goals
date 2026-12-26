@@ -15,6 +15,16 @@ export interface GoalProgress {
   remaining: number;
   /** Finish date at the current average speed. Absent when done or when there is no progress to project. */
   projectedFinish?: LocalDate;
+  /** Habit goals only (for them `current` = periods met, `target` = periods in the window). */
+  habit?: {
+    /** Met / elapsed periods, 0–100. Null until a period has elapsed or been met. Lead with this. */
+    adherencePercent: number | null;
+    /** Consecutive met periods ending now (or at the previous period while the current one is open). */
+    streak: number;
+    bestStreak: number;
+    /** Check-ins in the current period vs needed; null outside the window. */
+    thisPeriod: { done: number; target: number } | null;
+  };
 }
 
 export interface GoalWithProgress {
@@ -50,6 +60,7 @@ export type ActivityItem = {
 } & (
   | { type: 'progress'; entryId: string; date: LocalDate; value: number; unit: string; note?: string }
   | { type: 'milestone'; milestoneId: string; title: string }
+  | { type: 'checkIn'; entryId: string; date: LocalDate }
 );
 
 export interface Dashboard {

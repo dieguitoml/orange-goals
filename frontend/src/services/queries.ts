@@ -13,6 +13,7 @@ import type {
   GoalPatch,
   GoalStatus,
   ImportMode,
+  LocalDate,
   MandalaPatch,
   MandalaPillarPatch,
   MilestoneInput,
@@ -33,6 +34,8 @@ export const qk = {
   progress: (id: string) => ['progress', id] as const,
   trend: (id: string) => ['trend', id] as const,
   entries: (id: string) => ['entries', id] as const,
+  entriesRange: (id: string, from: LocalDate, to: LocalDate) => ['entries', id, from, to] as const,
+  plan: (id: string) => ['plan', id] as const,
   mandala: ['mandala'] as const,
   content: ['content'] as const,
   contentItem: (id: string) => ['content', id] as const,
@@ -56,6 +59,9 @@ export const useGoalProgress = (id: string) => useQuery({ queryKey: qk.progress(
 export const useGoalTrend = (id: string) => useQuery({ queryKey: qk.trend(id), queryFn: () => api.getGoalTrend(id), retry: false })
 export const useEntries = (id: string, enabled = true) =>
   useQuery({ queryKey: qk.entries(id), queryFn: () => api.listEntries(id), enabled })
+/** Entries in [from, to]: for habits, which days are checked in (and by what). */
+export const useEntriesRange = (id: string, from: LocalDate, to: LocalDate) =>
+  useQuery({ queryKey: qk.entriesRange(id, from, to), queryFn: () => api.listEntries(id, { from, to }) })
 export const useMandala = () => useQuery({ queryKey: qk.mandala, queryFn: () => api.getMandala() })
 export const useContent = () => useQuery({ queryKey: qk.content, queryFn: () => api.listContent() })
 export const useContentItem = (id: string | undefined) =>
@@ -117,6 +123,9 @@ export const useLogProgress = () =>
 export const useUpdateEntry = () =>
   useWrite(({ id, patch }: { id: string; patch: EntryPatch }) => api.updateEntry(id, patch), { silentValidation: true })
 export const useDeleteEntry = () => useWrite((id: string) => api.deleteEntry(id))
+
+export const useCheckIn = () => useWrite(({ goalId, date }: { goalId: string; date?: LocalDate }) => api.checkIn(goalId, date))
+export const useUndoCheckIn = () => useWrite(({ goalId, date }: { goalId: string; date: LocalDate }) => api.undoCheckIn(goalId, date))
 
 export const useAddMilestone = () =>
   useWrite(({ goalId, input }: { goalId: string; input: MilestoneInput }) => api.addMilestone(goalId, input), { silentValidation: true })

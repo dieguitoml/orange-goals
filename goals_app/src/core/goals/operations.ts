@@ -11,6 +11,7 @@ import type {
   EntryPatch,
   Goal,
   GoalInput,
+  HabitGoal,
   GoalPatch,
   Milestone,
   MilestoneGoal,
@@ -32,6 +33,7 @@ import {
   goalInputSchema,
   goalPatchSchemas,
   goalSchema,
+  localDateSchema,
   milestoneInputSchema,
   milestonePatchSchema,
 } from '../validation';
@@ -52,12 +54,24 @@ export function requireFound<T>(record: T | undefined, what: string, id: string)
 }
 
 export function requireNumeric(goal: Goal): NumericGoal {
+  if (goal.kind === 'habit') throw new DataError('VALIDATION', `"${goal.title}" is a habit: use checkIn instead`);
   if (goal.kind !== 'numeric') throw new DataError('VALIDATION', `"${goal.title}" is a milestone goal: it has no numeric entries`);
   return goal;
 }
 
+/** Goals that have entries: numeric values or habit check-ins. */
+export function requireEntryGoal(goal: Goal): NumericGoal | HabitGoal {
+  if (goal.kind === 'milestone') throw new DataError('VALIDATION', `"${goal.title}" is a milestone goal: it has no entries`);
+  return goal;
+}
+
+export function requireHabit(goal: Goal): HabitGoal {
+  if (goal.kind !== 'habit') throw new DataError('VALIDATION', `"${goal.title}" is not a habit`);
+  return goal;
+}
+
 export function requireMilestoneGoal(goal: Goal): MilestoneGoal {
-  if (goal.kind !== 'milestone') throw new DataError('VALIDATION', `"${goal.title}" is a numeric goal: it has no milestones`);
+  if (goal.kind !== 'milestone') throw new DataError('VALIDATION', `"${goal.title}" is a ${goal.kind} goal: it has no milestones`);
   return goal;
 }
 
@@ -117,6 +131,18 @@ export const sortEntries = (entries: ProgressEntry[]): ProgressEntry[] =>
 
 function assertNotFuture(date: string): void {
   if (date > today()) throw new DataError('VALIDATION', `Progress cannot be logged in the future (${date})`);
+}
+
+/**
+ * A habit check-in for `date` (default today): value 1, at most one per day.
+ * `existing` are the habit's entries.
+ */
+export function buildCheckIn(goal: Goal, date: string | undefined, existing: ProgressEntry[]): ProgressEntry {
+  const habit = requireHabit(goal);
+  const day = localDateSchema.parse(date ?? today());
+  assertNotFuture(day);
+  if (existing.some((e) => e.date === day)) throw new DataError('CONFLICT', `"${habit.title}" is already checked in on ${day}`);
+  return entrySchema.parse({ id: createId('entry'), goalId: habit.id, date: day, value: 1, loggedAt: nowIso() });
 }
 
 /** `existing` are the goal's entries; needed so that two logs in the same millisecond keep their order. */

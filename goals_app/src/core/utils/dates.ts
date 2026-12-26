@@ -67,6 +67,11 @@ export function daysBetween(a: LocalDate, b: LocalDate): number {
 }
 
 /** LocalDate comparison usable with Array#sort. Lexicographic order equals chronological order. */
+/** 0 = Sunday … 6 = Saturday. */
+export function dayOfWeek(date: LocalDate): number {
+  return parseLocalDate(date).getDay();
+}
+
 export function compareLocalDates(a: LocalDate, b: LocalDate): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }

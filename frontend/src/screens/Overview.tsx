@@ -115,7 +115,9 @@ function Overview({ dash }: { dash: Dashboard }) {
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-medium">{goal.title}</div>
                         <div className="tabular text-[12.5px] text-muted">
-                          {pct(progress.percent)} done · plan says {pct(progress.expectedPercent)}
+                          {goal.kind === 'habit' && progress.habit
+                            ? `${progress.habit.adherencePercent == null ? 'New' : pct(progress.habit.adherencePercent)} adherence · 🔥 ${progress.habit.streak}`
+                            : `${pct(progress.percent)} done · plan says ${pct(progress.expectedPercent)}`}
                         </div>
                       </div>
                       <PaceChip goal={goal} progress={progress} />
@@ -167,13 +169,13 @@ function Overview({ dash }: { dash: Dashboard }) {
           ) : (
             <ul>
               {dash.recentActivity.map((a) => (
-                <li key={a.type === 'progress' ? a.entryId : `${a.milestoneId}-${a.at}`}>
+                <li key={a.type === 'milestone' ? `${a.milestoneId}-${a.at}` : a.entryId}>
                   <Link to={`/goal/${a.goalId}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-surface-2">
                     <AreaBadge area={areaById.get(a.areaId)} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-semibold tabular">{activityLabel(a, aggregation.get(a.goalId))}</div>
                       <div className="truncate text-[12.5px] text-muted">
-                        {a.goalTitle} · {relativeDay(activityDate(a), dash.date)}
+                        {a.type === 'checkIn' ? 'Check-in' : a.goalTitle} · {relativeDay(activityDate(a), dash.date)}
                         {a.type === 'progress' && a.note ? ` · ${a.note}` : ''}
                       </div>
                     </div>

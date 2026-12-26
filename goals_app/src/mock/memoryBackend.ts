@@ -44,7 +44,7 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
   const syncPlan = (item: ContentItem) => {
     const want = contentWant(item);
     const source = { type: 'content' as const, id: item.id };
-    return syncSourcedEntry(source, want, want ? goals.get(want.goalId) : undefined, entries.get(sourcedEntryId(source)));
+    return syncSourcedEntry(source, want, want ? goals.get(want.goalId) : undefined, entries.get(sourcedEntryId(source)), want ? entriesOf(want.goalId) : []);
   };
   const applySync = ({ put, remove }: ReturnType<typeof syncPlan>) => {
     if (remove) entries.delete(remove);
@@ -141,8 +141,16 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
     listEntries: (goalId, range = {}) =>
       run('List entries', () => {
         const { from, to } = entryRangeSchema.parse(range);
-        ops.requireNumeric(findGoal(goalId));
+        ops.requireEntryGoal(findGoal(goalId));
         return ops.sortEntries(entriesOf(goalId).filter((e) => (!from || e.date >= from) && (!to || e.date <= to)));
+      }),
+
+    checkIn: (goalId, date) => run('Check in', () => saveEntry(ops.buildCheckIn(findGoal(goalId), date, entriesOf(goalId)))),
+    undoCheckIn: (goalId, date) =>
+      run('Undo check-in', () => {
+        ops.requireHabit(findGoal(goalId));
+        const entry = ops.requireFound(entriesOf(goalId).find((e) => e.date === date), 'Check-in', `${goalId} on ${date}`);
+        entries.delete(requireManualEntry(entry).id);
       }),
 
     addMilestone: (goalId, input) => editMilestones('Add milestone', goalId, (g) => ops.addMilestoneTo(g, input)),

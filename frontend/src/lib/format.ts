@@ -90,16 +90,26 @@ export const TONE_CLASS: Record<PaceTone, string> = {
 export function remainingLabel(goal: Goal, progress: GoalProgress) {
   if (progress.remaining <= 0) return 'Target reached'
   if (goal.kind === 'numeric') return `${withUnit(progress.remaining, goal.unit)} to go`
+  if (goal.kind === 'habit') {
+    const n = Math.round(progress.remaining)
+    return `${n} ${goal.frequency.per === 'day' ? 'day' : 'week'}${n === 1 ? '' : 's'} to go`
+  }
   return `${progress.remaining} step${progress.remaining === 1 ? '' : 's'} to go`
 }
 
 export function currentLabel(goal: Goal, progress: GoalProgress) {
   if (goal.kind === 'numeric') return `${withUnit(progress.current, goal.unit)} of ${withUnit(goal.targetValue, goal.unit)}`
+  if (goal.kind === 'habit') {
+    // For habits `current` = periods met; the window's period count is current + remaining.
+    const total = Math.round(progress.current + progress.remaining)
+    return `${progress.current} of ${total} ${goal.frequency.per === 'day' ? 'days' : 'weeks'} met`
+  }
   return `${progress.current} of ${goal.milestones.length} steps`
 }
 
 export function activityLabel(a: ActivityItem, aggregation?: Aggregation): string {
   if (a.type === 'milestone') return `✓ ${a.title}`
+  if (a.type === 'checkIn') return `✓ ${a.goalTitle}`
   if (aggregation === 'latest') return `${withUnit(a.value, a.unit)} now`
   const sign = a.value > 0 ? '+' : ''
   return `${sign}${withUnit(a.value, a.unit)}`
@@ -107,7 +117,7 @@ export function activityLabel(a: ActivityItem, aggregation?: Aggregation): strin
 
 /** Date of an activity, for grouping: the entry's date or the local day of a milestone tick. */
 export function activityDate(a: ActivityItem): LocalDate {
-  if (a.type === 'progress') return a.date
+  if (a.type === 'progress' || a.type === 'checkIn') return a.date
   return toLocalDate(new Date(a.at))
 }
 
