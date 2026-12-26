@@ -107,11 +107,13 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
   return {
     initializeApp: () =>
       run('Start the app', () => {
-        if (seeded) return { seededAreas: 0 };
+        if (seeded) return { seededAreas: 0, demoLoaded: false };
         seeded = true;
         SEED_AREAS.forEach((a) => areas.set(a.id, a));
-        return { seededAreas: SEED_AREAS.length };
+        return { seededAreas: SEED_AREAS.length, demoLoaded: false };
       }),
+    getDemoStatus: async () => ({ active: false }), // TODO(demo): real implementation
+    clearDemoData: async () => ({ removed: 0 }),
     requestPersistentStorage: async () => false,
     getStorageEstimate: async () => ({ usage: null, quota: null, persisted: null }),
 

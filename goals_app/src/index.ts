@@ -12,7 +12,7 @@ import { createDexieBackend } from './data/dexieBackend';
 /** The real backend, storing in this browser's IndexedDB. */
 export const backend: GoalsBackend = createDexieBackend();
 
-export type { GoalsBackend, InitializeResult, StorageEstimate } from './api';
+export type { ClearDemoResult, DemoStatus, GoalsBackend, InitializeResult, StorageEstimate } from './api';
 export * from './core/types';
 export * from './core/constants';
 export * from './core/utils';

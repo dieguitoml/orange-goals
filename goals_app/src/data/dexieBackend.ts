@@ -120,10 +120,10 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
     initializeApp: () =>
       write('Start the app', async () => {
         // The flag, not an empty table, decides: areas the user deleted must not come back.
-        if (await db.meta.get('areasSeeded')) return { seededAreas: 0 };
+        if (await db.meta.get('areasSeeded')) return { seededAreas: 0, demoLoaded: false };
         await db.areas.bulkPut([...SEED_AREAS]);
         await db.meta.put({ key: 'areasSeeded', value: true });
-        return { seededAreas: SEED_AREAS.length };
+        return { seededAreas: SEED_AREAS.length, demoLoaded: false };
       }),
     requestPersistentStorage,
     getStorageEstimate,
