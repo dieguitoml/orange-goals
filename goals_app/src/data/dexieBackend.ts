@@ -2,8 +2,9 @@ import type { GoalsBackend } from '../api';
 import { buildBackup, parseBackup, planImport } from '../core/backup';
 import { SEED_AREAS } from '../core/constants';
 import * as ops from '../core/goals';
+import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
-import type { BackupData, Goal, MilestoneGoal, ProgressEntry } from '../core/types';
+import type { BackupData, Goal, Mandala, MilestoneGoal, ProgressEntry } from '../core/types';
 import { guard } from '../core/utils/errors';
 import { entryRangeSchema, importModeSchema } from '../core/validation';
 import { getStorageEstimate, GoalsDB, requestPersistentStorage } from './database';
@@ -18,13 +19,23 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
   const findGoal = async (id: string) => ops.requireFound(await db.goals.get(id), 'Goal', id);
   const findEntry = async (id: string) => ops.requireFound(await db.entries.get(id), 'Entry', id);
   const entriesOf = (goalId: string) => db.entries.where('goalId').equals(goalId).toArray();
-  const readAll = async (): Promise<BackupData> => ({
-    areas: await db.areas.toArray(),
-    goals: await db.goals.toArray(),
-    entries: await db.entries.toArray(),
-  });
+  // One small record, so it lives in `meta` instead of a table of its own.
+  const readMandala = async () => ((await db.meta.get('mandala'))?.value as Mandala | undefined) ?? null;
+  const saveMandala = async (mandala: Mandala) => {
+    await db.meta.put({ key: 'mandala', value: mandala });
+    return mandala;
+  };
+  const readAll = async (): Promise<BackupData> => {
+    const mandala = await readMandala();
+    return {
+      areas: await db.areas.toArray(),
+      goals: await db.goals.toArray(),
+      entries: await db.entries.toArray(),
+      ...(mandala ? { mandala } : {}),
+    };
+  };
 
-  const read = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('r', [db.areas, db.goals, db.entries], fn));
+  const read = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('r', [db.areas, db.goals, db.entries, db.meta], fn));
   const write = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('rw', [db.areas, db.goals, db.entries, db.meta], fn));
 
   const saveGoal = async <G extends Goal>(goal: G): Promise<G> => {
@@ -126,6 +137,12 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
     getDashboard: (date) => read('Get dashboard', async () => buildDashboard(await readAll(), date)),
     getGoalTrend: (goalId) => read('Get trend', async () => computeTrend(await findGoal(goalId), await entriesOf(goalId))),
 
+    getMandala: () => read('Get mandala chart', readMandala),
+    updateMandala: (patch) => write('Update mandala chart', async () => saveMandala(patchMandala(await readMandala(), patch))),
+    updateMandalaPillar: (index, patch) =>
+      write('Update mandala chart', async () => saveMandala(patchMandalaPillar(await readMandala(), index, patch))),
+    clearMandala: () => write('Clear mandala chart', () => db.meta.delete('mandala')),
+
     exportData: () => read('Export data', async () => buildBackup(await readAll())),
     importData: (file, options) =>
       guard('Import data', async () => {
@@ -133,10 +150,11 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         const { data } = parseBackup(file);
         return write('Import data', async () => {
           const plan = planImport(data, await readAll(), mode);
-          if (mode === 'replace') await Promise.all([db.areas.clear(), db.goals.clear(), db.entries.clear()]);
+          if (mode === 'replace') await Promise.all([db.areas.clear(), db.goals.clear(), db.entries.clear(), db.meta.delete('mandala')]);
           await db.areas.bulkPut(plan.write.areas);
           await db.goals.bulkPut(plan.write.goals);
           await db.entries.bulkPut(plan.write.entries);
+          if (plan.write.mandala) await saveMandala(plan.write.mandala);
           return plan.result;
         });
       }),

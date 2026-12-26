@@ -2,3 +2,4 @@ export * from './domain';
 export * from './inputs';
 export * from './progress';
 export * from './backup';
+export * from './mandala';

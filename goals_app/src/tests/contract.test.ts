@@ -306,6 +306,60 @@ describe.each(implementations)('GoalsBackend contract: %s', (_name, create) => {
     });
   });
 
+  describe('mandala chart', () => {
+    const titles = ['Body', 'Rest', 'Mind', 'Work', 'Money', 'Spanish', 'People', ''];
+    const actions = (...first: [string, boolean][]) => Array.from({ length: 8 }, (_, i) => ({ title: first[i]?.[0] ?? '', done: first[i]?.[1] ?? false }));
+
+    it('does not exist until the first edit, and again after clearing it', async () => {
+      expect(await b.getMandala()).toBeNull();
+      const chart = await b.updateMandala({ goal: ' A calmer 2027 ' });
+      expect(chart.goal).toBe('A calmer 2027');
+      expect(chart.pillars).toHaveLength(8);
+      expect(chart.pillars.every((p) => p.title === '' && p.actions.length === 8)).toBe(true);
+      expect(await b.getMandala()).toEqual(chart);
+      await b.clearMandala();
+      expect(await b.getMandala()).toBeNull();
+    });
+
+    it('edits the center and one focus area without touching the rest', async () => {
+      await b.updateMandalaPillar(0, { actions: actions(['Run', true], ['Stretch', false]) });
+      await b.updateMandala({ goal: 'Calm', pillarTitles: titles });
+      const chart = await b.updateMandalaPillar(1, { title: 'Sleep' });
+      expect(chart.goal).toBe('Calm');
+      expect(chart.pillars.map((p) => p.title)).toEqual(['Body', 'Sleep', ...titles.slice(2)]);
+      expect(chart.pillars[0]!.actions.slice(0, 3)).toEqual([{ title: 'Run', done: true }, { title: 'Stretch', done: false }, { title: '', done: false }]);
+    });
+
+    it('never counts an empty action as done', async () => {
+      const chart = await b.updateMandalaPillar(7, { actions: actions([' ', true]) });
+      expect(chart.pillars[7]!.actions[0]).toEqual({ title: '', done: false });
+    });
+
+    it('rejects the wrong number of cells, long texts and unknown positions', async () => {
+      await expect(b.updateMandala({ pillarTitles: ['one'] })).rejects.toEqual(code('VALIDATION'));
+      await expect(b.updateMandalaPillar(0, { actions: [] })).rejects.toEqual(code('VALIDATION'));
+      await expect(b.updateMandala({ goal: 'x'.repeat(121) })).rejects.toEqual(code('VALIDATION'));
+      await expect(b.updateMandalaPillar(8, { title: 'x' })).rejects.toEqual(code('VALIDATION'));
+      expect(await b.getMandala()).toBeNull();
+    });
+
+    it('is part of backups: replaced, or merged by the latest edit', async () => {
+      const empty = await b.exportData();
+      const old = await b.updateMandala({ goal: 'Old' });
+      const backup = await b.exportData();
+      expect(backup.data.mandala).toEqual(old);
+      setNow('2027-07-03T12:00:00');
+      await b.updateMandala({ goal: 'New' });
+      expect(await b.importData(backup, { mode: 'merge' })).toMatchObject({ mandala: { imported: 0, skipped: 1 } });
+      expect(await b.importData(empty, { mode: 'merge' })).toMatchObject({ mandala: { imported: 0, skipped: 0 } });
+      expect(await b.getMandala()).toMatchObject({ goal: 'New' });
+      expect(await b.importData(JSON.stringify(backup), { mode: 'replace' })).toMatchObject({ mandala: { imported: 1 } });
+      expect(await b.getMandala()).toEqual(old);
+      await b.importData(empty, { mode: 'replace' });
+      expect(await b.getMandala()).toBeNull();
+    });
+  });
+
   describe('backup', () => {
     const fill = async () => {
       const run = await b.createGoal({ ...RUN, why: 'Energy' });

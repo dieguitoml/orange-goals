@@ -1,5 +1,5 @@
 import { SEED_AREAS } from '../core/constants';
-import type { BackupData, Goal, ProgressEntry } from '../core/types';
+import type { BackupData, Goal, Mandala, ProgressEntry } from '../core/types';
 import { addDays, parseLocalDate, today } from '../core/utils/dates';
 
 /** Realistic demo content, relative to today so that it always looks current. */
@@ -31,7 +31,27 @@ export function createDemoData(): BackupData {
   const log = (goalId: string, values: [offset: number, value: number, note?: string][]): ProgressEntry[] =>
     values.map(([offset, value, note], i) => ({ id: `entry_${goalId}_${i}`, goalId, date: day(offset), value, ...(note ? { note } : {}), loggedAt: at(offset) }));
 
+  const pillar = (title: string, done: number, actions: string[]) => ({
+    title,
+    actions: Array.from({ length: 8 }, (_, i) => ({ title: actions[i] ?? '', done: i < done })),
+  });
+  const mandala: Mandala = {
+    goal: 'A calmer, stronger 2027',
+    updatedAt: at(-1),
+    pillars: [
+      pillar('Body', 3, ['Run twice a week', 'Stretch every morning', 'Cook at home', 'Yearly check-up', 'Gym on Mondays', 'Drink more water', 'Walk to work', 'Try climbing']),
+      pillar('Rest', 2, ['Phone out of the bedroom', 'In bed by 23:00', 'One free evening', 'No coffee after 15:00']),
+      pillar('Mind', 1, ['Read 24 books', 'Ten quiet minutes', 'Write on Sundays', 'One museum a month', 'Less news']),
+      pillar('Work', 0, ['Ask for feedback', 'Lead one project', 'Say no more often']),
+      pillar('Money', 4, ['Save €5k', 'Track spending', 'Cancel old subscriptions', 'Emergency fund', 'Learn about investing']),
+      pillar('Spanish', 2, ['Finish the B1 course', 'Podcast on the way home', 'Mock exam', 'Take the DELE B2']),
+      pillar('People', 0, ['Call home on Sundays', 'Monthly dinner', 'Remember birthdays']),
+      pillar('', 0, []),
+    ],
+  };
+
   return {
+    mandala,
     areas: SEED_AREAS.map((a) => ({ ...a })),
     goals,
     entries: [
