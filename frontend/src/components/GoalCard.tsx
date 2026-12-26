@@ -15,7 +15,7 @@ export function GoalCard({ item, area, className }: { item: GoalWithProgress; ar
     <Link
       to={`/goal/${goal.id}`}
       className={cn(
-        'group block rounded-[var(--radius-card)] border border-border/60 bg-surface p-4 shadow-[0_1px_2px_rgba(30,28,24,0.03),0_12px_32px_-18px_rgba(30,28,24,0.12)] transition active:scale-[0.99] hover:border-border',
+        'group block rounded-[var(--radius-card)] bg-surface p-5 shadow-card transition active:scale-[0.99]',
         className,
       )}
     >
@@ -38,7 +38,7 @@ export function GoalCard({ item, area, className }: { item: GoalWithProgress; ar
             {progress.projectedFinish && (
               <span className="inline-flex items-center gap-1">
                 <CalendarClock className="size-3.5" aria-hidden />
-                Finish ~{shortDate(progress.projectedFinish)}
+                Acabas ~{shortDate(progress.projectedFinish)}
               </span>
             )}
           </div>

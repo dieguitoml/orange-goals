@@ -34,8 +34,8 @@ export function MandalaSection() {
 
   return (
     <section className="mt-8">
-      <SectionTitle action={planned > 0 && <span className="tabular text-[13px] text-muted">{`${done} of ${planned} actions done`}</span>}>
-        Mandala chart
+      <SectionTitle action={planned > 0 && <span className="tabular text-[13px] text-muted">{`${done} de ${planned} acciones hechas`}</span>}>
+        Mandala
       </SectionTitle>
 
       {query.isError ? (
@@ -46,13 +46,13 @@ export function MandalaSection() {
         <Card className="p-3 sm:p-4">
           {/* 81 cells are too small to read below desktop width, so it starts with the center. */}
           <SegmentedControl
-            label="Mandala chart view"
+            label="Vista del mandala"
             className="mb-3 lg:hidden"
             value={view}
             onChange={setView}
             options={[
-              { value: 'focus', label: 'Focus areas' },
-              { value: 'full', label: 'Full chart' },
+              { value: 'focus', label: 'Áreas clave' },
+              { value: 'full', label: 'Mandala completo' },
             ]}
           />
           <div className={cn('mx-auto max-w-md lg:hidden', view === 'full' && 'hidden')}>
@@ -86,9 +86,9 @@ export function MandalaSection() {
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        title="Delete the mandala chart?"
-        description="The main goal, the focus areas and all their actions are deleted. Your goals stay as they are."
-        confirmLabel="Delete chart"
+        title="¿Borrar el mandala?"
+        description="Se borran la meta principal, las áreas clave y todas sus acciones. Tus metas se quedan como están."
+        confirmLabel="Borrar mandala"
         destructive
         busy={clear.isPending}
         onConfirm={() => clear.mutate(undefined, { onSuccess: () => setConfirmingDelete(false) })}
@@ -107,10 +107,10 @@ function Intro({ onStart }: { onStart: () => void }) {
       </div>
       <div className="text-center sm:text-left">
         <p className="max-w-[46ch] text-[15px] leading-relaxed">
-          Put one big goal in the middle, 8 focus areas around it, and 8 small actions around each of those.
+          Pon una gran meta en el centro, 8 áreas clave a su alrededor y 8 pequeñas acciones alrededor de cada una.
         </p>
         <Button className="mt-4" onClick={onStart}>
-          Create your mandala chart
+          Crea tu mandala
         </Button>
       </div>
     </Card>
@@ -140,9 +140,9 @@ function Dots({ block, actions }: { block: Block; actions?: Mandala['pillars'][n
 }
 
 function blockLabel(chart: Mandala, block: Block) {
-  if (block === 'center') return `Main goal: ${chart.goal || 'empty'}. Edit the goal and focus areas`
+  if (block === 'center') return `Meta principal: ${chart.goal || 'vacía'}. Editar la meta y las áreas clave`
   const { planned, done } = countActions([chart.pillars[block]])
-  return `${pillarName(chart, block)}: ${done} of ${planned} actions done. Edit`
+  return `${pillarName(chart, block)}: ${done} de ${planned} acciones hechas. Editar`
 }
 
 /** The center 3×3, readable on a phone. The dots show how far each focus area is. */
@@ -163,7 +163,7 @@ function FocusGrid({ chart, onEdit }: { chart: Mandala; onEdit: OnEdit }) {
         >
           {block === 'center' ? (
             <span className="line-clamp-5 text-[13px] font-semibold leading-tight [overflow-wrap:anywhere]">
-              {chart.goal || 'Main goal'}
+              {chart.goal || 'Meta principal'}
             </span>
           ) : (
             <>
@@ -211,7 +211,7 @@ function FullCell({ chart, block, cell }: { chart: Mandala; block: Block; cell: 
   if (block === 'center' && cell === 'center') {
     return (
       <span className={cn(base, 'bg-ink font-semibold text-ink-foreground')}>
-        <span className={text}>{chart.goal || 'Main goal'}</span>
+        <span className={text}>{chart.goal || 'Meta principal'}</span>
       </span>
     )
   }

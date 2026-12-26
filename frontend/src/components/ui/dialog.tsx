@@ -8,7 +8,7 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = 'Confirm',
+  confirmLabel = 'Confirmar',
   destructive,
   onConfirm,
   busy,
@@ -30,14 +30,14 @@ export function ConfirmDialog({
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[2px] data-[state=open]:animate-fade-up" />
-        <D.Content className="fixed left-1/2 top-1/2 z-[60] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-surface p-6 shadow-xl outline-none">
-          <D.Title className="text-lg font-semibold tracking-tight">{title}</D.Title>
+        <D.Overlay className="fixed inset-0 z-[60] bg-[#3b1a2c]/30 backdrop-blur-[2px] data-[state=open]:animate-fade-up" />
+        <D.Content className="fixed left-1/2 top-1/2 z-[60] w-[min(92vw,380px)] -translate-x-1/2 -translate-y-1/2 rounded-[28px] bg-surface p-7 shadow-[0_24px_60px_-20px_rgba(90,20,60,0.35)] outline-none">
+          <D.Title className="font-display text-xl font-medium tracking-tight">{title}</D.Title>
           {description && <D.Description className="mt-1.5 text-[15px] leading-relaxed text-muted">{description}</D.Description>}
           {children}
           <div className="mt-6 grid grid-cols-2 gap-3">
             <D.Close asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button variant="soft">Cancelar</Button>
             </D.Close>
             <Button
               variant={destructive ? 'danger' : 'primary'}

@@ -14,12 +14,21 @@ import { today } from '../core/utils/dates';
 import { DataError, guard } from '../core/utils/errors';
 import { bookFilterSchema, contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
 import { createDemoData } from './demoData';
+import { hasUserData, renameLegacyAreas, withDemo, withoutDemo, type DemoState } from '../core/demo';
+
+export interface MemoryBackendOptions {
+  /** With `initial = null`: fill the empty app with the example data on initializeApp, like the real app. */
+  seedDemo?: boolean;
+}
 
 /**
- * In-memory GoalsBackend for UI development and tests. It starts with demo goals unless other
- * data is given (`null` = a first start with nothing in it), and forgets everything on reload.
+ * In-memory GoalsBackend for UI development and tests, forgetting everything on reload.
+ * No `initial`: it starts with the example data (still removable with clearDemoData).
+ * `null`: a first start with nothing in it. Anything else: that data, with no example data.
  */
-export function createMemoryBackend(initial: BackupData | null = createDemoData()): GoalsBackend {
+export function createMemoryBackend(given?: BackupData | null, options: MemoryBackendOptions = {}): GoalsBackend {
+  const initial = given === undefined ? createDemoData() : given;
+  let demoState: DemoState | undefined = given === undefined ? 'active' : given === null ? undefined : 'skipped';
   const areas = new Map(initial?.areas.map((a) => [a.id, a]));
   const goals = new Map(initial?.goals.map((g) => [g.id, g]));
   const entries = new Map(initial?.entries.map((e) => [e.id, e]));
@@ -51,6 +60,21 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
     priorities: [...priorities.values()],
     books: [...books.values()],
   });
+
+  const replaceAll = (next: BackupData) => {
+    [areas, goals, entries, cards, inbox, plans, planStates, priorities, books].forEach((table) => table.clear());
+    next.areas.forEach((a) => areas.set(a.id, a));
+    next.goals.forEach((g) => goals.set(g.id, g));
+    next.entries.forEach((e) => entries.set(e.id, e));
+    next.content?.forEach((c) => cards.set(c.id, c));
+    next.inbox?.forEach((i) => inbox.set(i.id, i));
+    next.plans?.forEach((p) => plans.set(p.id, p));
+    next.planStates?.forEach((p) => planStates.set(p.id, p));
+    next.priorities?.forEach((p) => priorities.set(p.date, p));
+    next.books?.forEach((bk) => books.set(bk.id, bk));
+    settings = next.settings ?? {};
+    mandala = next.mandala ?? null;
+  };
 
   /** Validates first, then applies: a failing call changes nothing. */
   const planSync = (source: EntrySource, want: SourceWant | null) =>
@@ -107,10 +131,32 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
   return {
     initializeApp: () =>
       run('Start the app', () => {
-        if (seeded) return { seededAreas: 0 };
-        seeded = true;
-        SEED_AREAS.forEach((a) => areas.set(a.id, a));
-        return { seededAreas: SEED_AREAS.length };
+        let seededAreas = 0;
+        if (!seeded) {
+          seeded = true;
+          SEED_AREAS.forEach((a) => areas.set(a.id, a));
+          seededAreas = SEED_AREAS.length;
+        } else {
+          renameLegacyAreas([...areas.values()]).forEach((a) => areas.set(a.id, a));
+        }
+        if (!options.seedDemo || demoState) return { seededAreas, demoLoaded: false };
+        const current = all();
+        if (hasUserData(current)) {
+          demoState = 'skipped';
+          return { seededAreas, demoLoaded: false };
+        }
+        replaceAll(withDemo(current, createDemoData()));
+        demoState = 'active';
+        return { seededAreas, demoLoaded: true };
+      }),
+    getDemoStatus: () => run('Check the example data', () => ({ active: demoState === 'active' })),
+    clearDemoData: () =>
+      run('Remove the example data', () => {
+        if (demoState !== 'active') return { removed: 0 };
+        const { data, removed } = withoutDemo(all(), createDemoData());
+        replaceAll(data);
+        demoState = 'cleared';
+        return { removed };
       }),
     requestPersistentStorage: async () => false,
     getStorageEstimate: async () => ({ usage: null, quota: null, persisted: null }),
@@ -399,18 +445,7 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
       run('Import data', () => {
         const mode = importModeSchema.parse(options?.mode);
         const { data: next, result } = planImport(parseBackup(file).data, all(), mode);
-        [areas, goals, entries, cards, inbox, plans, planStates, priorities, books].forEach((table) => table.clear());
-        next.areas.forEach((a) => areas.set(a.id, a));
-        next.goals.forEach((g) => goals.set(g.id, g));
-        next.entries.forEach((e) => entries.set(e.id, e));
-        next.content?.forEach((c) => cards.set(c.id, c));
-        next.inbox?.forEach((i) => inbox.set(i.id, i));
-        next.plans?.forEach((p) => plans.set(p.id, p));
-        next.planStates?.forEach((p) => planStates.set(p.id, p));
-        next.priorities?.forEach((p) => priorities.set(p.date, p));
-        next.books?.forEach((bk) => books.set(bk.id, bk));
-        settings = next.settings ?? {};
-        mandala = next.mandala ?? null;
+        replaceAll(next);
         return result;
       }),
   };

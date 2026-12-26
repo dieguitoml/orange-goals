@@ -16,26 +16,26 @@ export function BookCard({ book, goalTitle, onOpen }: { book: Book; goalTitle?: 
   const toWant = () =>
     setStatus.mutate(
       { id: book.id, status: 'want' },
-      { onSuccess: () => toast(book.status === 'finished' && book.goalId && goalTitle ? `Back to Want to read · −1 on ${goalTitle}` : 'Back to Want to read', { duration: 2200 }) },
+      { onSuccess: () => toast(book.status === 'finished' && book.goalId && goalTitle ? `De vuelta a Quiero leer · −1 en ${goalTitle}` : 'De vuelta a Quiero leer', { duration: 2200 }) },
     )
-  const start = () => setStatus.mutate({ id: book.id, status: 'reading' }, { onSuccess: () => toast.success(`Reading “${book.title}” 📖`, { duration: 2000 }) })
+  const start = () => setStatus.mutate({ id: book.id, status: 'reading' }, { onSuccess: () => toast.success(`Leyendo «${book.title}» 📖`, { duration: 2000 }) })
 
   const sub =
     book.status === 'finished' && book.finishedDate
-      ? `Finished ${shortDate(book.finishedDate)}`
+      ? `Terminado el ${shortDate(book.finishedDate)}`
       : book.status === 'reading' && book.startedDate
-        ? `Started ${shortDate(book.startedDate)}`
+        ? `Empezado el ${shortDate(book.startedDate)}`
         : null
 
   return (
-    <article className="flex gap-3 rounded-[22px] border border-border/60 bg-surface p-3 shadow-[0_1px_2px_rgba(30,28,24,0.03),0_8px_20px_-14px_rgba(30,28,24,0.14)]">
+    <article className="flex gap-3 rounded-3xl bg-surface p-3.5 shadow-card">
       {/* A little cover: the title's initial on the shelf's tint. */}
       <button
         type="button"
         onClick={onOpen}
         aria-hidden
         tabIndex={-1}
-        className="grid h-[72px] w-[52px] shrink-0 place-items-center rounded-[10px] text-[22px] font-semibold text-foreground/70 shadow-[inset_-4px_0_0_rgba(0,0,0,0.06)]"
+        className="grid h-[72px] w-[52px] shrink-0 place-items-center rounded-[10px] text-[22px] font-semibold font-display text-foreground/70 shadow-[inset_-4px_0_0_rgba(0,0,0,0.05)]"
         style={{ background: `color-mix(in oklab, ${meta.tint} 26%, var(--surface))` }}
       >
         {book.title.trim().charAt(0).toUpperCase()}
@@ -56,11 +56,11 @@ export function BookCard({ book, goalTitle, onOpen }: { book: Book; goalTitle?: 
               type="button"
               onClick={toWant}
               disabled={setStatus.isPending}
-              aria-label={`Move “${book.title}” back to Want to read`}
-              title="Back to Want to read"
+              aria-label={`Devolver «${book.title}» a Quiero leer`}
+              title="Volver a Quiero leer"
               className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-semibold text-muted transition hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
             >
-              <Undo2 className="size-3.5" /> Want
+              <Undo2 className="size-3.5" /> Quiero leer
             </button>
           )}
           {book.status === 'want' && (
@@ -68,10 +68,10 @@ export function BookCard({ book, goalTitle, onOpen }: { book: Book; goalTitle?: 
               type="button"
               onClick={start}
               disabled={setStatus.isPending}
-              aria-label={`Start reading “${book.title}”`}
+              aria-label={`Empezar a leer «${book.title}»`}
               className="flex h-8 items-center gap-1 rounded-full bg-surface-2 px-3 text-[12.5px] font-semibold transition active:scale-95 disabled:opacity-50"
             >
-              <BookOpen className="size-3.5" /> Start reading
+              <BookOpen className="size-3.5" /> Empezar
             </button>
           )}
           {book.status !== 'finished' && (
@@ -79,13 +79,13 @@ export function BookCard({ book, goalTitle, onOpen }: { book: Book; goalTitle?: 
               type="button"
               onClick={() => setFinishing(true)}
               disabled={setStatus.isPending}
-              aria-label={`Mark “${book.title}” as finished`}
+              aria-label={`Marcar «${book.title}» como terminado`}
               className={cn(
                 'flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold transition active:scale-95 disabled:opacity-50',
                 book.status === 'reading' ? 'bg-ink text-ink-foreground' : 'text-muted hover:bg-surface-2 hover:text-foreground',
               )}
             >
-              Finished <Check className="size-3.5" strokeWidth={3} />
+              Terminado <Check className="size-3.5" strokeWidth={3} />
             </button>
           )}
         </div>

@@ -36,7 +36,7 @@ export function PlanRow({
       {
         onSuccess: (o) => {
           if (o.done && goalTitle) toast.success(`✓ ${plan.title} → ${goalTitle}`, { duration: 2200 })
-          else if (!o.done && goalTitle) toast(`Unticked · removed from ${goalTitle}`, { duration: 2200 })
+          else if (!o.done && goalTitle) toast(`Desmarcado · quitado de ${goalTitle}`, { duration: 2200 })
         },
       },
     )
@@ -47,9 +47,9 @@ export function PlanRow({
         type="button"
         role="checkbox"
         aria-checked={done}
-        aria-label={`${plan.title}${time ? ` at ${time}` : ''}: ${done ? 'done' : 'not done'}`}
+        aria-label={`${plan.title}${time ? ` a las ${time}` : ''}: ${done ? 'hecho' : 'sin hacer'}`}
         disabled={future || toggle.isPending}
-        title={future ? 'You can tick it on the day' : undefined}
+        title={future ? 'Podrás marcarlo ese día' : undefined}
         onClick={tick}
         className={cn(
           'grid shrink-0 place-items-center rounded-full border-2 transition active:scale-90 disabled:opacity-40',
@@ -68,8 +68,8 @@ export function PlanRow({
           </span>
           <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted">
             {time && <span className="tabular shrink-0">{time}</span>}
-            {plan.repeat && <Repeat className="size-3 shrink-0" aria-label="Repeats" />}
-            {skipped && <span className="shrink-0">Skipped</span>}
+            {plan.repeat && <Repeat className="size-3 shrink-0" aria-label="Se repite" />}
+            {skipped && <span className="shrink-0">Saltado</span>}
             {goalTitle && <span className="truncate font-medium text-primary">→ {goalTitle}</span>}
           </span>
         </span>
@@ -77,8 +77,8 @@ export function PlanRow({
       {showSkip && !done && (
         <button
           type="button"
-          aria-label={skipped ? `Unskip ${plan.title}` : `Skip ${plan.title}`}
-          title={skipped ? 'Unskip' : 'Skip'}
+          aria-label={skipped ? `Recuperar ${plan.title}` : `Saltar ${plan.title}`}
+          title={skipped ? 'Recuperar' : 'Saltar'}
           disabled={skip.isPending}
           onClick={() => skip.mutate({ planId: plan.id, date, skipped: !skipped })}
           className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"

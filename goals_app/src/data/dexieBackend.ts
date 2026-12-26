@@ -14,13 +14,20 @@ import { today } from '../core/utils/dates';
 import { DataError, guard } from '../core/utils/errors';
 import { bookFilterSchema, contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
 import { getStorageEstimate, GoalsDB, requestPersistentStorage } from './database';
+import { DEMO_META_KEY, hasUserData, renameLegacyAreas, withDemo, withoutDemo, type DemoState } from '../core/demo';
+import { createDemoData } from '../mock/demoData';
 
 /**
  * GoalsBackend on IndexedDB. The rules live in core/; this file only loads, saves and keeps every
  * read-then-write inside one transaction, so that a failure or a second tab cannot leave
  * half-applied changes.
  */
-export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
+export interface DexieBackendOptions {
+  /** Fill an empty app with the example data on first start (the app does; tests usually don't). */
+  seedDemo?: boolean;
+}
+
+export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBackendOptions = {}): GoalsBackend {
   const findArea = async (id: string) => ops.requireFound(await db.areas.get(id), 'Area', id);
   const findGoal = async (id: string) => ops.requireFound(await db.goals.get(id), 'Goal', id);
   const findEntry = async (id: string) => ops.requireFound(await db.entries.get(id), 'Entry', id);
@@ -53,6 +60,27 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
   const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books];
   const read = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('r', tables, fn));
   const write = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('rw', tables, fn));
+
+  /** Replaces all the data with `next` (inside the caller's transaction, so all or nothing). */
+  const writeAll = async (next: BackupData) => {
+    await Promise.all([
+      ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books].map((t) => t.clear()),
+      db.meta.delete('mandala'),
+    ]);
+    await db.areas.bulkPut(next.areas);
+    await db.goals.bulkPut(next.goals);
+    await db.entries.bulkPut(next.entries);
+    await db.content.bulkPut(next.content ?? []);
+    await db.inbox.bulkPut(next.inbox ?? []);
+    await db.plans.bulkPut(next.plans ?? []);
+    await db.planStates.bulkPut(next.planStates ?? []);
+    await db.priorities.bulkPut(next.priorities ?? []);
+    await db.books.bulkPut(next.books ?? []);
+    await db.meta.put({ key: 'settings', value: next.settings ?? {} });
+    if (next.mandala) await saveMandala(next.mandala);
+  };
+  const readDemoState = async () => (await db.meta.get(DEMO_META_KEY))?.value as DemoState | undefined;
+  const saveDemoState = (state: DemoState) => db.meta.put({ key: DEMO_META_KEY, value: state });
 
   /** Keeps a source's entry in line with what it wants (core/links). */
   const syncSource = async (source: EntrySource, want: SourceWant | null) => {
@@ -119,11 +147,33 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
   return {
     initializeApp: () =>
       write('Start the app', async () => {
+        let seededAreas = 0;
         // The flag, not an empty table, decides: areas the user deleted must not come back.
-        if (await db.meta.get('areasSeeded')) return { seededAreas: 0 };
-        await db.areas.bulkPut([...SEED_AREAS]);
-        await db.meta.put({ key: 'areasSeeded', value: true });
-        return { seededAreas: SEED_AREAS.length };
+        if (!(await db.meta.get('areasSeeded'))) {
+          await db.areas.bulkPut([...SEED_AREAS]);
+          await db.meta.put({ key: 'areasSeeded', value: true });
+          seededAreas = SEED_AREAS.length;
+        } else {
+          await db.areas.bulkPut(renameLegacyAreas(await db.areas.toArray()));
+        }
+        if (!options.seedDemo || (await readDemoState())) return { seededAreas, demoLoaded: false };
+        const current = await readAll();
+        if (hasUserData(current)) {
+          await saveDemoState('skipped');
+          return { seededAreas, demoLoaded: false };
+        }
+        await writeAll(withDemo(current, createDemoData()));
+        await saveDemoState('active');
+        return { seededAreas, demoLoaded: true };
+      }),
+    getDemoStatus: () => read('Check the example data', async () => ({ active: (await readDemoState()) === 'active' })),
+    clearDemoData: () =>
+      write('Remove the example data', async () => {
+        if ((await readDemoState()) !== 'active') return { removed: 0 };
+        const { data, removed } = withoutDemo(await readAll(), createDemoData());
+        await writeAll(data);
+        await saveDemoState('cleared');
+        return { removed };
       }),
     requestPersistentStorage,
     getStorageEstimate,
@@ -416,21 +466,7 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB()): GoalsBackend {
         return write('Import data', async () => {
           const { data: next, result } = planImport(data, await readAll(), mode);
           // The plan is the complete data: rewrite everything (one transaction, so all or nothing).
-          await Promise.all([
-            ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books].map((t) => t.clear()),
-            db.meta.delete('mandala'),
-          ]);
-          await db.areas.bulkPut(next.areas);
-          await db.goals.bulkPut(next.goals);
-          await db.entries.bulkPut(next.entries);
-          await db.content.bulkPut(next.content ?? []);
-          await db.inbox.bulkPut(next.inbox ?? []);
-          await db.plans.bulkPut(next.plans ?? []);
-          await db.planStates.bulkPut(next.planStates ?? []);
-          await db.priorities.bulkPut(next.priorities ?? []);
-          await db.books.bulkPut(next.books ?? []);
-          await db.meta.put({ key: 'settings', value: next.settings ?? {} });
-          if (next.mandala) await saveMandala(next.mandala);
+          await writeAll(next);
           return result;
         });
       }),

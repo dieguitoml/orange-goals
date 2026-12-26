@@ -50,6 +50,18 @@ import type {
 export interface InitializeResult {
   /** Areas created by this call: 6 on the very first start, 0 afterwards. */
   seededAreas: number;
+  /** True when this call filled an empty app with the Spanish example data (see getDemoStatus). */
+  demoLoaded: boolean;
+}
+
+export interface DemoStatus {
+  /** The example data is in the app and can be removed with clearDemoData(). */
+  active: boolean;
+}
+
+export interface ClearDemoResult {
+  /** Records removed: goals, entries, cards, inbox items, plans, books and priorities. */
+  removed: number;
 }
 
 export interface StorageEstimate {
@@ -66,6 +78,15 @@ export interface GoalsBackend {
   initializeApp(): Promise<InitializeResult>;
   requestPersistentStorage(): Promise<boolean>;
   getStorageEstimate(): Promise<StorageEstimate>;
+
+  /** Whether the example data loaded on first start is still there. */
+  getDemoStatus(): Promise<DemoStatus>;
+  /**
+   * Removes every example record and anything attached to it (entries on example goals, check-ins
+   * from example plans…). What the user created stays; links to removed goals are dropped.
+   * The example data never comes back after this.
+   */
+  clearDemoData(): Promise<ClearDemoResult>;
 
   listAreas(): Promise<Area[]>;
   createArea(input: AreaInput): Promise<Area>;

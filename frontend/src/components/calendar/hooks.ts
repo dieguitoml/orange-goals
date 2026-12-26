@@ -12,7 +12,7 @@ export function useOpenCard() {
   }
 }
 
-/** goalId → title, for "→ Gym 3×/week" on plan rows. */
+/** goalId → title, for "→ Gimnasio 3 veces por semana" on plan rows. */
 export function useGoalTitles() {
   const goals = useGoals()
   return useMemo(() => new Map(goals.data?.map((g) => [g.id, g.title])), [goals.data])

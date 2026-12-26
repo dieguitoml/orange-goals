@@ -12,13 +12,13 @@ import { EntrySourceLine } from '@/components/EntrySource'
 import { frequencyLabel, mondayOf, nextStageHint, PLANT_STAGES, plantStage } from '@/lib/habits'
 import { relativeDay, shortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { adherenceText, CheckInButton, PeriodDots, StreakText } from './HabitCard'
+import { adherenceText, CheckInButton, PeriodDots, sourceTitle, StreakText } from './HabitCard'
 import { Plant } from './Plant'
 
 const WEEKS = 8
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'short' })
-const longFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const monthFmt = new Intl.DateTimeFormat('es-ES', { month: 'short' })
+const longFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** Top of a habit's detail page: the plant, big, with adherence, streak and a check-in button. */
 export function HabitHero({ goal, progress, area }: { goal: HabitGoal; progress: GoalProgress; area?: Area }) {
@@ -41,7 +41,7 @@ export function HabitHero({ goal, progress, area }: { goal: HabitGoal; progress:
         </div>
         <div>
           <div className="tabular text-[40px] font-light leading-none tracking-tight">{adherenceText(habit)}</div>
-          <div className="mt-0.5 text-[12.5px] text-foreground/65">adherence so far</div>
+          <div className="mt-0.5 text-[12.5px] text-foreground/65">{habit.adherencePercent == null ? 'aún sin datos' : 'de constancia'}</div>
         </div>
         <StreakText habit={habit} className="text-[15px]" />
         <PeriodDots goal={goal} habit={habit} color={color} className="flex" />
@@ -71,7 +71,7 @@ export function CheckInCalendar({ goal, color }: { goal: HabitGoal; color: strin
     setPending(d)
     const done = { onSettled: () => setPending(null) }
     if (byDate.has(d)) undo.mutate({ goalId: goal.id, date: d }, done)
-    else checkIn.mutate({ goalId: goal.id, date: d }, { ...done, onSuccess: () => d !== now && toast.success(`Checked in for ${shortDate(d)}`, { duration: 1800 }) })
+    else checkIn.mutate({ goalId: goal.id, date: d }, { ...done, onSuccess: () => d !== now && toast.success(`Marcado el ${shortDate(d)}`, { duration: 1800 }) })
   }
 
   const weeks = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, i) => addDays(start, w * 7 + i)))
@@ -79,10 +79,10 @@ export function CheckInCalendar({ goal, color }: { goal: HabitGoal; color: strin
   return (
     <Card>
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold tracking-tight">Last 8 weeks</h2>
-        <span className="text-[12px] text-muted">Tap a day to fix it</span>
+        <h2 className="font-display text-[17px] font-medium tracking-tight">Últimas 8 semanas</h2>
+        <span className="text-[12px] text-muted">Toca un día para corregirlo</span>
       </div>
-      <div className="grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] items-center gap-x-1 gap-y-1.5" role="grid" aria-label="Check-ins, last 8 weeks">
+      <div className="grid grid-cols-[2.25rem_repeat(7,minmax(0,1fr))] items-center gap-x-1 gap-y-1.5" role="grid" aria-label="Registros de las últimas 8 semanas">
         <span />
         {WEEKDAYS.map((d, i) => (
           <span key={i} className="text-center text-[11px] font-semibold text-muted" aria-hidden>
@@ -108,8 +108,8 @@ export function CheckInCalendar({ goal, color }: { goal: HabitGoal; color: strin
                       disabled={disabled}
                       onClick={() => toggle(d)}
                       aria-pressed={!!entry}
-                      aria-label={`${longFmt.format(parseLocalDate(d))}${isToday ? ' (today)' : ''}: ${entry ? 'checked in' : future ? 'upcoming' : 'not checked in'}`}
-                      title={entry?.source ? `Checked in by a linked ${entry.source.type}` : undefined}
+                      aria-label={`${longFmt.format(parseLocalDate(d))}${isToday ? ' (hoy)' : ''}: ${entry ? 'hecho' : future ? 'próximamente' : 'sin marcar'}`}
+                      title={entry?.source ? sourceTitle(entry.source.type) : undefined}
                       className={cn(
                         'relative grid size-8 place-items-center rounded-full transition active:scale-90 sm:size-9',
                         entry ? 'text-white dark:text-background' : future || outside ? 'bg-surface-2/60' : 'border-[1.5px] border-muted/35 hover:border-foreground/60',
@@ -131,20 +131,20 @@ export function CheckInCalendar({ goal, color }: { goal: HabitGoal; color: strin
       </div>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[11.5px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded-full" style={{ background: color }} /> Checked in
+          <span className="size-3 rounded-full" style={{ background: color }} /> Hecho
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="relative size-3 rounded-full" style={{ background: color }}>
             <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-foreground/70" />
           </span>{' '}
-          From a plan or card
+          Desde un plan o tarjeta
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-3 rounded-full ring-2 ring-foreground ring-offset-1 ring-offset-surface" /> Today
+          <span className="size-3 rounded-full ring-2 ring-foreground ring-offset-1 ring-offset-surface" /> Hoy
         </span>
       </div>
-      {entries.isPending && <span className="sr-only">Loading</span>}
-      <span className="sr-only">{`Showing ${shortDate(start)} to ${shortDate(end)}`}</span>
+      {entries.isPending && <span className="sr-only">Cargando</span>}
+      <span className="sr-only">{`Del ${shortDate(start)} al ${shortDate(end)}`}</span>
     </Card>
   )
 }
@@ -160,12 +160,12 @@ export function CheckInList({ goal }: { goal: HabitGoal }) {
 
   return (
     <section>
-      <SectionTitle>Check-ins</SectionTitle>
+      <SectionTitle>Registros</SectionTitle>
       <Card className="p-2">
         {entries.isPending ? (
           <LoadingState rows={2} className="p-2" />
         ) : list.length === 0 ? (
-          <p className="px-3 py-5 text-center text-sm text-muted">No check-ins yet. Your first one plants the seed. 🌱</p>
+          <p className="px-3 py-5 text-center text-sm text-muted">Aún no hay registros. El primero planta la semilla. 🌱</p>
         ) : (
           <ul>
             {shown.map((e: ProgressEntry) => (
@@ -181,8 +181,8 @@ export function CheckInList({ goal }: { goal: HabitGoal }) {
                 {!e.source && !readOnly && (
                   <button
                     type="button"
-                    aria-label={`Undo check-in on ${shortDate(e.date)}`}
-                    title="Undo"
+                    aria-label={`Deshacer el registro del ${shortDate(e.date)}`}
+                    title="Deshacer"
                     disabled={undo.isPending}
                     onClick={() => undo.mutate({ goalId: goal.id, date: e.date })}
                     className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground"
@@ -196,7 +196,7 @@ export function CheckInList({ goal }: { goal: HabitGoal }) {
         )}
         {list.length > shown.length && (
           <button type="button" onClick={() => setAll(true)} className="w-full rounded-2xl py-2.5 text-[13px] font-semibold text-muted hover:bg-surface-2 hover:text-foreground">
-            Show all {list.length}
+            Ver los {list.length}
           </button>
         )}
       </Card>

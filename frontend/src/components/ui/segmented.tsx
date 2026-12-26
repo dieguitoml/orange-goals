@@ -31,7 +31,7 @@ export function SegmentedControl<T extends string>({
               stacked
                 ? 'flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-[11.5px] font-semibold transition-all [&_.emoji]:text-[18px]'
                 : 'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-all',
-              active ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground',
+              active ? 'bg-surface text-foreground shadow-[0_2px_8px_-4px_rgba(120,40,80,0.25)]' : 'text-muted hover:text-foreground',
             )}
           >
             {o.icon}

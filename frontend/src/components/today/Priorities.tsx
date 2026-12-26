@@ -7,7 +7,7 @@ import { FieldError } from '@/components/ui/input'
 import { fieldErrors } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
-const PLACEHOLDERS = ['The one thing that matters most', 'Second priority', 'Third priority']
+const PLACEHOLDERS = ['Lo que más importa hoy', 'Segunda prioridad', 'Tercera prioridad']
 
 /** Today's top 3: editable inline, tickable and clearable, plus yesterday's leftovers to carry over. */
 export function Priorities({ date, slots, carryOver }: { date: LocalDate; slots: (PriorityItem | null)[]; carryOver: PriorityItem[] }) {
@@ -17,8 +17,8 @@ export function Priorities({ date, slots, carryOver }: { date: LocalDate; slots:
   const filled = slots.filter(Boolean).length
 
   const carry = (p: PriorityItem) => {
-    if (free < 0) return void toast.error('Today already has 3 priorities')
-    set.mutate({ date, slot: free, text: p.text }, { onSuccess: () => toast.success('Carried over to today', { duration: 1800 }) })
+    if (free < 0) return void toast.error('Hoy ya tienes 3 prioridades')
+    set.mutate({ date, slot: free, text: p.text }, { onSuccess: () => toast.success('Pasada a hoy', { duration: 1800 }) })
   }
 
   return (
@@ -30,12 +30,12 @@ export function Priorities({ date, slots, carryOver }: { date: LocalDate; slots:
       </ol>
       {filled > 0 && (
         <p className="mt-2 px-1 text-[12px] text-muted tabular">
-          {doneCount} of {filled} done{doneCount === 3 ? ' · all three, well done 🌟' : ''}
+          {doneCount} de {filled} hechas{doneCount === 3 ? ' · ¡las tres, bravo! 🌸' : ''}
         </p>
       )}
       {carryOver.length > 0 && (
-        <div className="mt-3 border-t border-border/60 pt-3">
-          <div className="mb-2 px-1 text-[12.5px] font-semibold text-muted">Carry over from yesterday</div>
+        <div className="mt-4">
+          <div className="mb-2 px-1 text-[12.5px] font-semibold text-muted">Pendientes de ayer</div>
           <ul className="flex flex-wrap gap-1.5">
             {carryOver.map((p) => (
               <li key={p.id}>
@@ -43,7 +43,7 @@ export function Priorities({ date, slots, carryOver }: { date: LocalDate; slots:
                   type="button"
                   onClick={() => carry(p)}
                   disabled={set.isPending}
-                  aria-label={`Carry over “${p.text}” to today`}
+                  aria-label={`Pasar «${p.text}» a hoy`}
                   className="flex h-9 max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px] font-medium text-foreground/85 transition hover:text-foreground active:scale-95"
                 >
                   <CornerDownRight className="size-3.5 shrink-0 text-muted" />
@@ -86,7 +86,7 @@ function SlotRow({ date, slot, item }: { date: LocalDate; slot: number; item: Pr
           type="button"
           role="checkbox"
           aria-checked={done}
-          aria-label={item ? `${item.text}: ${done ? 'done' : 'not done'}` : `Priority ${slot + 1} is empty`}
+          aria-label={item ? `${item.text}: ${done ? 'hecha' : 'sin hacer'}` : `La prioridad ${slot + 1} está vacía`}
           disabled={!item || toggle.isPending}
           onClick={() => toggle.mutate({ date, slot })}
           className={cn(
@@ -101,7 +101,7 @@ function SlotRow({ date, slot, item }: { date: LocalDate; slot: number; item: Pr
           onChange={(e) => setText(e.target.value)}
           onBlur={() => void save()}
           placeholder={PLACEHOLDERS[slot]}
-          aria-label={`Priority ${slot + 1}`}
+          aria-label={`Prioridad ${slot + 1}`}
           aria-invalid={!!error}
           enterKeyHint="done"
           maxLength={200}
@@ -113,8 +113,8 @@ function SlotRow({ date, slot, item }: { date: LocalDate; slot: number; item: Pr
         {item && (
           <button
             type="button"
-            aria-label={`Clear priority ${slot + 1}`}
-            title="Clear"
+            aria-label={`Borrar la prioridad ${slot + 1}`}
+            title="Borrar"
             disabled={set.isPending}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => set.mutate({ date, slot, text: null })}

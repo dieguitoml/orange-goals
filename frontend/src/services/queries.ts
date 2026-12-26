@@ -54,6 +54,7 @@ export const qk = {
   inbox: ['inbox'] as const,
   settings: ['settings'] as const,
   storage: ['storage'] as const,
+  demo: ['demo'] as const,
 }
 
 // ── Queries ──────────────────────────────────────────────────────────────
@@ -89,6 +90,8 @@ export const useContentTopics = () => useQuery({ queryKey: qk.topics, queryFn: (
 export const useInbox = () => useQuery({ queryKey: qk.inbox, queryFn: () => api.listInbox() })
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() })
 export const useStorageEstimate = () => useQuery({ queryKey: qk.storage, queryFn: () => api.getStorageEstimate() })
+/** Whether the example data from the first start is still in the app. */
+export const useDemoStatus = () => useQuery({ queryKey: qk.demo, queryFn: () => api.getDemoStatus() })
 
 // ── Mutations ────────────────────────────────────────────────────────────
 /**
@@ -134,12 +137,12 @@ export const useCreateGoal = () =>
       void askPersistence()
       return goal
     },
-    { success: 'Goal created', silentValidation: true },
+    { success: 'Meta creada ✿', silentValidation: true },
   )
 export const useUpdateGoal = () =>
   useWrite(({ id, patch }: { id: string; patch: GoalPatch }) => api.updateGoal(id, patch), { silentValidation: true })
-export const useArchiveGoal = () => useWrite((id: string) => api.archiveGoal(id), { success: 'Goal archived' })
-export const useDeleteGoal = () => useWrite((id: string) => api.deleteGoal(id), { success: 'Goal deleted' })
+export const useArchiveGoal = () => useWrite((id: string) => api.archiveGoal(id), { success: 'Meta archivada' })
+export const useDeleteGoal = () => useWrite((id: string) => api.deleteGoal(id), { success: 'Meta borrada' })
 
 export const useLogProgress = () =>
   useWrite(({ goalId, input }: { goalId: string; input: EntryInput }) => api.logProgress(goalId, input), { silentValidation: true })
@@ -169,7 +172,7 @@ export const useUpdateMandala = () =>
   })
 export const useUpdateMandalaPillar = () =>
   useWrite(({ index, patch }: { index: number; patch: MandalaPillarPatch }) => api.updateMandalaPillar(index, patch))
-export const useClearMandala = () => useWrite(() => api.clearMandala(), { success: 'Mandala chart deleted' })
+export const useClearMandala = () => useWrite(() => api.clearMandala(), { success: 'Mandala borrado' })
 
 export const useCreateContent = () =>
   useWrite(
@@ -184,7 +187,7 @@ export const useUpdateContent = () =>
   useWrite(({ id, patch }: { id: string; patch: ContentPatch }) => api.updateContent(id, patch), { silentValidation: true })
 export const useMoveContent = () =>
   useWrite(({ id, stage, options }: { id: string; stage: ContentStage; options?: MoveContentOptions }) => api.moveContent(id, stage, options))
-export const useDeleteContent = () => useWrite((id: string) => api.deleteContent(id), { success: 'Card deleted' })
+export const useDeleteContent = () => useWrite((id: string) => api.deleteContent(id), { success: 'Tarjeta borrada' })
 
 export const useCaptureThought = () =>
   useWrite(
@@ -210,7 +213,7 @@ export const useCreatePlan = () =>
   )
 export const useUpdatePlan = () =>
   useWrite(({ id, patch }: { id: string; patch: PlanPatch }) => api.updatePlan(id, patch), { silentValidation: true })
-export const useDeletePlan = () => useWrite((id: string) => api.deletePlan(id), { success: 'Plan deleted' })
+export const useDeletePlan = () => useWrite((id: string) => api.deletePlan(id), { success: 'Plan borrado' })
 export const useTogglePlanDone = () =>
   useWrite(({ planId, date }: { planId: string; date: LocalDate }) => api.togglePlanDone(planId, date))
 export const useSetPlanSkipped = () =>
@@ -224,7 +227,7 @@ export const useInboxToPlan = () =>
 export const useInboxToPriority = () =>
   useWrite(({ id, date }: { id: string; date: LocalDate }) => api.inboxToPriority(id, date), {
     silentValidation: true,
-    conflictMessage: 'Today already has 3 priorities',
+    conflictMessage: 'Hoy ya tienes 3 prioridades',
   })
 
 export const useCreateBook = () =>
@@ -242,16 +245,27 @@ export const useSetBookStatus = () =>
   useWrite(({ id, status, date }: { id: string; status: BookStatus; date?: LocalDate }) => api.setBookStatus(id, status, date ? { date } : undefined), {
     silentValidation: true,
   })
-export const useDeleteBook = () => useWrite((id: string) => api.deleteBook(id), { success: 'Book deleted' })
+export const useDeleteBook = () => useWrite((id: string) => api.deleteBook(id), { success: 'Libro borrado' })
 
 export const useUpdateSettings = () => useWrite((patch: SettingsPatch) => api.updateSettings(patch), { silentValidation: true })
 
-export const useCreateArea = () => useWrite((input: AreaInput) => api.createArea(input), { success: 'Area added', silentValidation: true })
+export const useCreateArea = () => useWrite((input: AreaInput) => api.createArea(input), { success: 'Área añadida', silentValidation: true })
 export const useUpdateArea = () =>
   useWrite(({ id, patch }: { id: string; patch: AreaPatch }) => api.updateArea(id, patch), { silentValidation: true })
-export const useDeleteArea = () => useWrite((id: string) => api.deleteArea(id), { success: 'Area deleted' })
+export const useDeleteArea = () => useWrite((id: string) => api.deleteArea(id), { success: 'Área borrada' })
+
+/** Removes the example data (the user's own records stay), then refreshes every screen. */
+export const useClearDemoData = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.clearDemoData(),
+    onSuccess: () => toast.success('Datos de ejemplo borrados. Ahora todo es tuyo ✿'),
+    onError: (e) => toastError(e),
+    onSettled: () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'init' }),
+  })
+}
 
 export const useImportData = () =>
   useWrite(({ file, mode }: { file: unknown; mode: ImportMode }) => api.importData(file, { mode }), {
-    success: (r) => `Imported ${r.goals.imported} goals, ${r.entries.imported} entries`,
+    success: (r) => `Importadas ${r.goals.imported} metas y ${r.entries.imported} registros`,
   })

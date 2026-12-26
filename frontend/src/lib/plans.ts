@@ -4,30 +4,30 @@ import { PLAN_TYPES, addDays, dayOfWeek, parseLocalDate, type LocalDate, type Pl
 export { PLAN_TYPES }
 
 export const PLAN_META: Record<PlanType, { label: string; emoji: string; tint: string }> = {
-  gym: { label: 'Gym', emoji: '💪', tint: '#4F9D8A' },
-  date: { label: 'Date', emoji: '💛', tint: '#E07A9A' },
-  plan: { label: 'Plan', emoji: '📌', tint: '#8E6BBF' },
-  content: { label: 'Content', emoji: '🎥', tint: '#E0A526' },
-  other: { label: 'Other', emoji: '✨', tint: '#8F8C84' },
+  gym: { label: 'Gimnasio', emoji: '💪', tint: '#D9779B' },
+  date: { label: 'Cita', emoji: '💗', tint: '#E0607E' },
+  plan: { label: 'Plan', emoji: '📌', tint: '#A57BC8' },
+  content: { label: 'Contenido', emoji: '🎥', tint: '#E8946A' },
+  other: { label: 'Otro', emoji: '✨', tint: '#B795A6' },
 }
 
 /** Weekday chips, Monday first (values are 0 = Sunday … 6 = Saturday, as in the backend). */
 export const WEEKDAY_CHIPS = [
-  { value: 1, short: 'M', label: 'Monday' },
-  { value: 2, short: 'T', label: 'Tuesday' },
-  { value: 3, short: 'W', label: 'Wednesday' },
-  { value: 4, short: 'T', label: 'Thursday' },
-  { value: 5, short: 'F', label: 'Friday' },
-  { value: 6, short: 'S', label: 'Saturday' },
-  { value: 0, short: 'S', label: 'Sunday' },
+  { value: 1, short: 'L', label: 'lunes' },
+  { value: 2, short: 'M', label: 'martes' },
+  { value: 3, short: 'X', label: 'miércoles' },
+  { value: 4, short: 'J', label: 'jueves' },
+  { value: 5, short: 'V', label: 'viernes' },
+  { value: 6, short: 'S', label: 'sábado' },
+  { value: 0, short: 'D', label: 'domingo' },
 ]
 
-const shortWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
-/** "Mon/Wed/Fri" */
+const shortWeekday = new Intl.DateTimeFormat('es-ES', { weekday: 'short' })
+/** "lun/mié/vie" */
 export function repeatLabel(plan: Plan) {
   if (!plan.repeat) return null
   const days = WEEKDAY_CHIPS.filter((c) => plan.repeat!.weekdays.includes(c.value))
-  if (days.length === 7) return 'Every day'
+  if (days.length === 7) return 'Cada día'
   // 2027-01-31 is a Sunday: adding the weekday number gives a date with that weekday's name.
   return days.map((c) => shortWeekday.format(parseLocalDate(addDays('2027-01-31', c.value)))).join('/')
 }

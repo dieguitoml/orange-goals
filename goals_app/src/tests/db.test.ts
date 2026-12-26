@@ -13,7 +13,7 @@ describe('IndexedDB', () => {
     first.close();
 
     const after = createDexieBackend(new GoalsDB('reload'));
-    expect(await after.initializeApp()).toEqual({ seededAreas: 0 });
+    expect(await after.initializeApp()).toEqual({ seededAreas: 0, demoLoaded: false });
     expect(await after.getGoal(goal.id)).toEqual(goal);
     expect(await after.getGoalProgress(goal.id)).toMatchObject({ current: 1 });
   });
@@ -45,7 +45,7 @@ describe('IndexedDB upgrade to v2', () => {
     v1.close();
 
     const b = createDexieBackend(new GoalsDB('upgrade_v1'));
-    expect(await b.initializeApp()).toEqual({ seededAreas: 0 });
+    expect(await b.initializeApp()).toEqual({ seededAreas: 0, demoLoaded: false });
     expect((await b.listAreas()).map((a) => a.id)).toEqual(['area_fun']);
     expect(await b.listContent()).toEqual([]);
     await b.captureThought('works after upgrade');

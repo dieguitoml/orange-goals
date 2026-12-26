@@ -29,7 +29,7 @@ export function InboxSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title="Inbox" description="Sort your captured thoughts: a content idea, a plan, a priority for today, or the bin.">
+    <Sheet open onOpenChange={(o) => !o && onClose()} title="Bandeja de ideas" description="Ordena lo que has apuntado: una idea de contenido, un plan, una prioridad para hoy o a la papelera.">
       {inbox.isPending ? (
         <LoadingState rows={2} className="pt-2" />
       ) : (
@@ -44,7 +44,7 @@ export function InboxSheet({ onClose }: { onClose: () => void }) {
             </div>
           ))}
           {inbox.data?.length === 0 && made.length === 0 && (
-            <p className="px-3 py-8 text-center text-sm text-muted">Inbox zero. Capture a thought from Today and it lands here.</p>
+            <p className="px-3 py-8 text-center text-sm text-muted">Bandeja vacía ✿ Apunta una idea desde Hoy y aparecerá aquí.</p>
           )}
           {inbox.data?.map((t) => <InboxRow key={t.id} item={t} onMade={(m) => setMade((all) => [m, ...all])} />)}
         </div>
@@ -80,7 +80,7 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
     setError(undefined)
     try {
       const c = await toContent.mutateAsync({ id: item.id, input: { ...(format ? { format } : {}), ...(topic ? { topic } : {}) } })
-      onMade({ id: c.id, label: `“${c.title}” is in Ideas`, open: `/content?stage=${c.stage}&card=${c.id}`, action: 'Open card' })
+      onMade({ id: c.id, label: `«${c.title}» ya está en Ideas`, open: `/content?stage=${c.stage}&card=${c.id}`, action: 'Abrir tarjeta' })
     } catch (err) {
       fail(err)
     }
@@ -90,7 +90,7 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
     setError(undefined)
     try {
       const p = await toPlan.mutateAsync({ id: item.id, input: { date, type, ...(time ? { time } : {}) } })
-      onMade({ id: p.id, label: `${PLAN_META[p.type].emoji} “${p.title}” · ${relativeDay(p.date)}`, open: `/calendar?date=${p.date}&day=${p.date}`, action: 'Open day' })
+      onMade({ id: p.id, label: `${PLAN_META[p.type].emoji} «${p.title}» · ${relativeDay(p.date)}`, open: `/calendar?date=${p.date}&day=${p.date}`, action: 'Ver día' })
     } catch (err) {
       fail(err)
     }
@@ -100,7 +100,7 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
     setError(undefined)
     try {
       await toPriority.mutateAsync({ id: item.id, date: today() })
-      toast.success('Added to today’s priorities', { duration: 1800 })
+      toast.success('Añadida a las prioridades de hoy', { duration: 1800 })
     } catch (err) {
       fail(err) // CONFLICT (3 already) is a toast from the mutation
     }
@@ -111,13 +111,13 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
   const action = 'flex h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-full px-2 text-[13px] font-semibold transition active:scale-95 disabled:opacity-50'
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-surface p-3.5">
+    <div className="rounded-3xl bg-surface p-4">
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 whitespace-pre-line break-words text-[15px] leading-snug">{item.text}</p>
         <button
           type="button"
-          aria-label="Delete thought"
-          title="Delete"
+          aria-label="Borrar idea"
+          title="Borrar"
           disabled={del.isPending}
           onClick={() => del.mutate(item.id)}
           className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
@@ -132,9 +132,9 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
         </button>
         <button
           type="button"
-          aria-label="Idea format and topic"
+          aria-label="Formato y tema de la idea"
           aria-expanded={panel === 'idea'}
-          title="Format and topic"
+          title="Formato y tema"
           onClick={() => setPanel((p) => (p === 'idea' ? null : 'idea'))}
           className={cn('grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground', panel === 'idea' && 'bg-surface-2 text-foreground')}
         >
@@ -149,20 +149,20 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
         >
           <CalendarPlus className="size-3.5 shrink-0" /> Plan
         </button>
-        <button type="button" onClick={() => void makePriority()} disabled={busy} aria-label="Make it one of today’s priorities" className={cn(action, 'bg-surface-2 text-foreground')}>
-          <ListChecks className="size-3.5 shrink-0" /> <span className="truncate">Today</span>
+        <button type="button" onClick={() => void makePriority()} disabled={busy} aria-label="Convertirla en una prioridad de hoy" className={cn(action, 'bg-surface-2 text-foreground')}>
+          <ListChecks className="size-3.5 shrink-0" /> <span className="truncate">Hoy</span>
         </button>
       </div>
       {panel === 'idea' && (
-        <div className="mt-3 space-y-2 border-t border-border/60 pt-3">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Format">
+        <div className="mt-4 space-y-2">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Formato">
             {CONTENT_FORMATS.map((f) => (
               <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(format === f ? undefined : f)} className={chip(format === f)}>
                 {FORMAT_LABEL[f]}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Topic">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tema">
             {suggestions.map((t) => (
               <button key={t} type="button" aria-pressed={topic === t} onClick={() => setTopic(topic === t ? undefined : t)} className={chip(topic === t)}>
                 {t}
@@ -172,12 +172,12 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
         </div>
       )}
       {panel === 'plan' && (
-        <div className="mt-3 space-y-2.5 border-t border-border/60 pt-3">
+        <div className="mt-4 space-y-2.5">
           <div className="grid grid-cols-[1.5fr_1fr] gap-2">
-            <Input type="date" aria-label="Plan date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-10 rounded-xl px-3 text-[15px]" />
-            <Input type="time" aria-label="Time (optional)" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 rounded-xl px-2.5 text-[15px]" />
+            <Input type="date" aria-label="Fecha del plan" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-10 rounded-xl px-3 text-[15px]" />
+            <Input type="time" aria-label="Hora (opcional)" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 rounded-xl px-2.5 text-[15px]" />
           </div>
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Plan type">
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo de plan">
             {PLAN_TYPES.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={type === p} onClick={() => setType(p)} className={cn(chip(type === p), 'flex items-center gap-1')}>
                 <Emoji className="text-[13px]">{PLAN_META[p].emoji}</Emoji> {PLAN_META[p].label}
@@ -185,7 +185,7 @@ function InboxRow({ item, onMade }: { item: InboxItem; onMade: (m: Made) => void
             ))}
           </div>
           <button type="button" onClick={() => void makePlan()} disabled={busy} className="flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[14px] font-semibold text-ink-foreground transition active:scale-[0.98] disabled:opacity-50">
-            <CalendarPlus className="size-4" /> Add plan · {relativeDay(date)}
+            <CalendarPlus className="size-4" /> Añadir plan · {relativeDay(date)}
           </button>
         </div>
       )}

@@ -20,20 +20,20 @@ export function PageHeader({
 }) {
   const navigate = useNavigate()
   return (
-    <header className={cn('pb-5 pt-2', className)}>
+    <header className={cn('pb-6 pt-3', className)}>
       {back && (
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
           className="-ml-2 mb-1 flex h-10 items-center gap-0.5 pr-3 text-[15px] font-medium text-muted hover:text-foreground"
         >
-          <ChevronLeft className="size-5" /> Back
+          <ChevronLeft className="size-5" /> Atrás
         </button>
       )}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {eyebrow && <div className="text-[13px] font-medium text-muted">{eyebrow}</div>}
-          <h1 className="text-[30px] font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1 className="text-[32px] font-medium leading-tight tracking-tight">{title}</h1>
           {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
@@ -62,7 +62,7 @@ export const IconButton = ({
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      'grid size-10 place-items-center rounded-full border border-border/70 bg-surface text-foreground transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none',
+      'grid size-10 place-items-center rounded-full bg-surface text-foreground transition active:scale-95 disabled:opacity-35 disabled:pointer-events-none',
       className,
     )}
   >
@@ -73,7 +73,7 @@ export const IconButton = ({
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-[17px] font-semibold tracking-tight">{children}</h2>
+      <h2 className="font-display text-[19px] font-medium tracking-tight">{children}</h2>
       {action}
     </div>
   )

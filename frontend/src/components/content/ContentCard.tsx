@@ -42,7 +42,7 @@ export function ContentCard({
       { id: item.id, stage: next },
       {
         onSuccess: () => {
-          if (next === 'posted') toast.success(goalTitle ? `Posted 🎉 +1 → ${goalTitle}` : 'Posted 🎉')
+          if (next === 'posted') toast.success(goalTitle ? `¡Publicado! 🎉 +1 → ${goalTitle}` : '¡Publicado! 🎉')
         },
       },
     )
@@ -50,9 +50,9 @@ export function ContentCard({
   const reorder = (dir: -1 | 1) => move.mutate({ id: item.id, stage: item.stage, options: { index: index + dir } })
 
   return (
-    <article className="rounded-[22px] border border-border/60 bg-surface p-3 shadow-[0_1px_2px_rgba(30,28,24,0.03),0_8px_20px_-14px_rgba(30,28,24,0.14)]">
+    <article className="rounded-3xl bg-surface p-3.5 shadow-card">
       <button type="button" onClick={onOpen} className="block w-full rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
-        <h3 className="text-[15px] font-semibold leading-snug tracking-tight">{item.title}</h3>
+        <h3 className="text-[15px] font-medium leading-snug tracking-tight">{item.title}</h3>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <FormatChip format={item.format} />
           {item.topic && <TopicChip topic={item.topic} />}
@@ -63,8 +63,8 @@ export function ContentCard({
         {posted && item.postedDate && <span className="tabular mr-auto text-[12.5px] text-muted">{postedLabel(item.postedDate)}</span>}
         <button
           type="button"
-          aria-label={`Move “${item.title}” up`}
-          title="Move up"
+          aria-label={`Subir «${item.title}»`}
+          title="Subir"
           disabled={index === 0 || move.isPending}
           onClick={() => reorder(-1)}
           className="grid size-8 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
@@ -73,8 +73,8 @@ export function ContentCard({
         </button>
         <button
           type="button"
-          aria-label={`Move “${item.title}” down`}
-          title="Move down"
+          aria-label={`Bajar «${item.title}»`}
+          title="Bajar"
           disabled={index === count - 1 || move.isPending}
           onClick={() => reorder(1)}
           className="grid size-8 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
@@ -86,7 +86,7 @@ export function ContentCard({
             type="button"
             onClick={advance}
             disabled={move.isPending}
-            aria-label={next === 'posted' ? `Mark “${item.title}” as posted` : `Move “${item.title}” to ${STAGE_META[next].label}`}
+            aria-label={next === 'posted' ? `Marcar «${item.title}» como publicado` : `Mover «${item.title}» a ${STAGE_META[next].label}`}
             className={cn(
               'ml-auto flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition active:scale-95 disabled:opacity-50',
               next === 'posted' ? 'bg-ink text-ink-foreground' : 'bg-surface-2 text-foreground hover:bg-surface-2/70',
@@ -94,7 +94,7 @@ export function ContentCard({
           >
             {next === 'posted' ? (
               <>
-                Posted <Check className="size-3.5" strokeWidth={3} />
+                Publicar <Check className="size-3.5" strokeWidth={3} />
               </>
             ) : (
               <>

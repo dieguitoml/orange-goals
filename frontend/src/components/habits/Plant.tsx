@@ -25,7 +25,7 @@ export function Plant({ stage, size = 64, className }: { stage: PlantStage; size
       height={size}
       viewBox="0 0 80 80"
       role="img"
-      aria-label={`Streak plant: ${PLANT_STAGES[stage]}`}
+      aria-label={`Planta de la racha: ${PLANT_STAGES[stage]}`}
       className={cn('shrink-0 overflow-visible', className)}
     >
       <g key={stage} className="plant-grow">

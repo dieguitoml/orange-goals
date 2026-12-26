@@ -57,7 +57,7 @@ export function BookSheet({ book, onClose }: { book?: Book; onClose: () => void 
             ...(finished ? { finishedDate } : {}),
           },
         })
-        toast.success('Saved')
+        toast.success('Guardado')
       } else {
         await create.mutateAsync({
           title,
@@ -67,7 +67,7 @@ export function BookSheet({ book, onClose }: { book?: Book; onClose: () => void 
           notes: orUndef(notes),
           ...(goalChoice !== undefined ? { goalId: goalChoice || null } : {}),
         })
-        toast.success(status === 'reading' ? 'On your nightstand 📖' : 'Added to Want to read 🔖')
+        toast.success(status === 'reading' ? 'A tu mesita de noche 📖' : 'Añadido a Quiero leer 🔖')
       }
       onClose()
     } catch (err) {
@@ -80,26 +80,26 @@ export function BookSheet({ book, onClose }: { book?: Book; onClose: () => void 
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title={editing ? 'Edit book' : 'New book'}
+      title={editing ? 'Editar libro' : 'Nuevo libro'}
       footer={
         <Button type="submit" form="book-form" size="lg" className="w-full" disabled={create.isPending || update.isPending || !title.trim()}>
-          {editing ? 'Save changes' : 'Add book'}
+          {editing ? 'Guardar cambios' : 'Añadir libro'}
         </Button>
       }
     >
       <form id="book-form" onSubmit={submit} className="flex flex-col gap-5 pt-2" noValidate>
-        <Field label="Title" htmlFor="b-title" error={errors.title}>
-          <Input id="b-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Atomic Habits" aria-invalid={!!errors.title} autoComplete="off" autoFocus={!editing} />
+        <Field label="Título" htmlFor="b-title" error={errors.title}>
+          <Input id="b-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Hábitos atómicos" aria-invalid={!!errors.title} autoComplete="off" autoFocus={!editing} />
         </Field>
-        <Field label="Author" htmlFor="b-author" error={errors.author}>
+        <Field label="Autor/a" htmlFor="b-author" error={errors.author}>
           <Input id="b-author" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="James Clear" autoComplete="off" />
         </Field>
 
         {!editing && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-muted">Shelf</span>
+            <span className="text-[13px] font-medium text-muted">Estantería</span>
             <SegmentedControl<'want' | 'reading'>
-              label="Shelf"
+              label="Estantería"
               value={status}
               onChange={setStatus}
               options={[
@@ -111,33 +111,33 @@ export function BookSheet({ book, onClose }: { book?: Book; onClose: () => void 
         )}
 
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] font-medium text-muted">Rating</span>
+          <span className="text-[13px] font-medium text-muted">Valoración</span>
           <div className="flex items-center gap-2">
             <Stars value={rating ?? undefined} onChange={setRating} size={22} className="-ml-2" />
             {rating && (
               <button type="button" onClick={() => setRating(null)} className="text-[13px] font-semibold text-muted hover:text-foreground">
-                Clear
+                Quitar
               </button>
             )}
           </div>
           <FieldError>{errors.rating}</FieldError>
         </div>
 
-        <Field label="Notes" htmlFor="b-notes" error={errors.notes}>
-          <Textarea id="b-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="What stayed with you" />
+        <Field label="Notas" htmlFor="b-notes" error={errors.notes}>
+          <Textarea id="b-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Lo que te llevas de él" />
         </Field>
 
-        <Field label="Counts toward" htmlFor="b-goal" error={errors.goalId} hint="Finishing it adds +1 to this goal.">
+        <Field label="Cuenta para" htmlFor="b-goal" error={errors.goalId} hint="Al terminarlo suma +1 a esta meta.">
           <GoalPicker id="b-goal" value={goalValue} onChange={setGoalChoice} invalid={!!errors.goalId} />
         </Field>
 
         {editing && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Started" htmlFor="b-started" error={errors.startedDate}>
+            <Field label="Empezado" htmlFor="b-started" error={errors.startedDate}>
               <Input id="b-started" type="date" max={today()} value={startedDate} onChange={(e) => setStartedDate(e.target.value)} className="min-w-0" />
             </Field>
             {finished && (
-              <Field label="Finished" htmlFor="b-finished" error={errors.finishedDate}>
+              <Field label="Terminado" htmlFor="b-finished" error={errors.finishedDate}>
                 <Input id="b-finished" type="date" max={today()} value={finishedDate} onChange={(e) => setFinishedDate(e.target.value || today())} className="min-w-0" />
               </Field>
             )}
@@ -148,20 +148,20 @@ export function BookSheet({ book, onClose }: { book?: Book; onClose: () => void 
       </form>
 
       {book && (
-        <div className="mt-6 border-t border-border/70 pt-5">
+        <div className="mt-8 pb-2">
           <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-            <Trash className="size-4" /> Delete book
+            <Trash className="size-4" /> Borrar libro
           </Button>
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            title="Delete this book?"
+            title="¿Borrar este libro?"
             description={
               finished && book.goalId && goalTitle
-                ? `“${book.title}” will be removed, and its +1 on “${goalTitle}” with it.`
-                : `“${book.title}” will be removed. This can’t be undone.`
+                ? `Se borrará «${book.title}», y con él su +1 en «${goalTitle}».`
+                : `Se borrará «${book.title}». No se puede deshacer.`
             }
-            confirmLabel="Delete"
+            confirmLabel="Borrar"
             destructive
             busy={del.isPending}
             onConfirm={() => {

@@ -32,9 +32,20 @@ The backend source imports `dexie` and `zod`, which resolve from the repo root's
 
 | Function | Notes |
 |---|---|
-| `initializeApp()` | Opens the database, and creates the 6 starting areas on the first start only. Safe to call twice. |
+| `initializeApp()` | Opens the database and creates the 6 starting areas (Salud, Marca personal, Dinero, Aprender, Amor y amigas, Disfrutar) on the first start only. Seeded areas still carrying their old English name are renamed. In the real app (`backend`), an app with nothing of the user's in it is also filled with the example data once. Returns `{ seededAreas, demoLoaded }`. Safe to call twice. |
 | `requestPersistentStorage()` | Asks the browser not to evict the data. Call it after a user action. `false` = not granted or unsupported. |
 | `getStorageEstimate()` | `{ usage, quota, persisted }`; `null` where unsupported. |
+
+## Example data
+
+The real app (`backend`, built with `seedDemo: true`) fills an empty app with Spanish example data on its very first start: goals of every kind, entries, a content board, inbox, plans with a gym habit ticked from the calendar, priorities, books and the mandala chart. An app that already has the user's own records never gets it.
+
+| Function | What it does |
+|---|---|
+| `getDemoStatus()` | `{ active }`: the example data is in the app and can be removed. |
+| `clearDemoData()` | Removes every example record, plus entries on example goals, check-ins from example plans and example priority slots. The user's own records stay, and their links to removed goals or cards are dropped. The example chart goes unless its goal text was changed. Areas stay. Returns `{ removed }` (0 when not active). The example data never comes back. |
+
+`createMemoryBackend()` with no argument starts with the example data (active). `createMemoryBackend(null, { seedDemo: true })` behaves like the real app on a first start.
 
 ## Areas
 

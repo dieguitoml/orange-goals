@@ -32,7 +32,7 @@ export function GoalPicker({
   const option = (g: Goal) => (
     <option key={g.id} value={g.id}>
       {g.title}
-      {g.status === 'archived' ? ' (archived)' : ''}
+      {g.status === 'archived' ? ' (archivada)' : ''}
     </option>
   )
   return (
@@ -43,12 +43,12 @@ export function GoalPicker({
         disabled={disabled || goals.isPending}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={invalid}
-        className="h-12 w-full appearance-none rounded-2xl border border-border bg-surface pl-4 pr-10 text-base text-foreground outline-none transition-colors focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-60 aria-[invalid=true]:border-danger"
+        className="h-12 w-full appearance-none rounded-2xl border border-transparent bg-surface-2/70 pl-4 pr-10 text-base text-foreground outline-none transition-colors focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-60 aria-[invalid=true]:border-danger"
       >
-        <option value="">No goal</option>
-        {habits.length > 0 && <optgroup label="Habits (a check-in)">{habits.map(option)}</optgroup>}
-        {sums.length > 0 && <optgroup label="Goals that add up (+1)">{sums.map(option)}</optgroup>}
-        {missing && <option value={value}>Unknown goal</option>}
+        <option value="">Sin meta</option>
+        {habits.length > 0 && <optgroup label="Hábitos (marca el día)">{habits.map(option)}</optgroup>}
+        {sums.length > 0 && <optgroup label="Metas que suman (+1)">{sums.map(option)}</optgroup>}
+        {missing && <option value={value}>Meta desconocida</option>}
       </select>
       <ChevronDown aria-hidden className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
     </div>
