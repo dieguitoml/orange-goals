@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, CONTENT_FORMATS, CONTENT_STAGES, MANDALA_SIZE, PLAN_TYPES } from '../types';
+import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, CONTENT_FORMATS, CONTENT_STAGES, MANDALA_SIZE, PLAN_TYPES, BOOK_STATUSES } from '../types';
 import { isValidLocalDate } from '../utils/dates';
 
 /** Zod schemas mirroring the exported interfaces. Used at every trust boundary. */
@@ -111,7 +111,30 @@ export const contentSchema = z
     }
   });
 export const inboxItemSchema = z.object({ id: idSchema, text: z.string().trim().min(1, 'Required').max(1000), createdAt: isoTimestampSchema });
-export const settingsSchema = z.object({ contentGoalId: idSchema.optional() });
+export const settingsSchema = z.object({ contentGoalId: idSchema.optional(), readingGoalId: idSchema.optional() });
+
+export const bookStatusSchema = z.enum(BOOK_STATUSES);
+const ratingSchema = z.number().int().min(1).max(5);
+const authorSchema = z.string().trim().min(1).max(200);
+export const bookSchema = z
+  .object({
+    id: idSchema,
+    title: titleSchema,
+    author: authorSchema.optional(),
+    status: bookStatusSchema,
+    startedDate: localDateSchema.optional(),
+    finishedDate: localDateSchema.optional(),
+    rating: ratingSchema.optional(),
+    notes: z.string().trim().max(5000).optional(),
+    goalId: idSchema.optional(),
+    createdAt: isoTimestampSchema,
+    updatedAt: isoTimestampSchema,
+  })
+  .superRefine((b, ctx) => {
+    const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+    if ((b.status === 'finished') !== (b.finishedDate !== undefined)) issue('finishedDate', 'Set exactly when the book is finished');
+    if (b.startedDate && b.finishedDate && b.finishedDate < b.startedDate) issue('finishedDate', 'Must not be before the start date');
+  });
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected HH:mm');
 export const planRepeatSchema = z.strictObject({
@@ -229,7 +252,25 @@ export const contentPatchSchema = z.strictObject({
 export const moveContentOptionsSchema = z.strictObject({ index: z.number().int().nonnegative().optional(), postedDate: localDateSchema.optional() });
 export const contentFilterSchema = z.strictObject({ stage: contentStageSchema.optional() });
 export const captureTextSchema = z.string().trim().min(1, 'Required').max(1000);
-export const settingsPatchSchema = z.strictObject({ contentGoalId: idSchema.nullable().optional() });
+export const settingsPatchSchema = z.strictObject({ contentGoalId: idSchema.nullable().optional(), readingGoalId: idSchema.nullable().optional() });
+export const bookInputSchema = z.strictObject({
+  title: titleSchema,
+  author: authorSchema.optional(),
+  status: z.enum(['want', 'reading']).optional(),
+  rating: ratingSchema.optional(),
+  notes: z.string().trim().max(5000).optional(),
+  goalId: idSchema.nullable().optional(),
+});
+export const bookPatchSchema = z.strictObject({
+  title: titleSchema.optional(),
+  author: authorSchema.nullable().optional(),
+  rating: ratingSchema.nullable().optional(),
+  notes: z.string().trim().max(5000).nullable().optional(),
+  goalId: idSchema.nullable().optional(),
+  startedDate: localDateSchema.nullable().optional(),
+  finishedDate: localDateSchema.optional(),
+});
+export const bookFilterSchema = z.strictObject({ status: bookStatusSchema.optional() });
 export const planInputSchema = z
   .strictObject({
     title: titleSchema,
@@ -296,13 +337,14 @@ export const backupFileSchema = z
       plans: z.array(planSchema).optional(),
       planStates: z.array(planStateSchema).optional(),
       priorities: z.array(dailyPrioritiesSchema).optional(),
+      books: z.array(bookSchema).optional(),
     }),
   })
   .superRefine(({ data }, ctx) => {
     const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });
     const days = new Set<string>();
     (data.priorities ?? []).forEach(({ date }, i) => (days.has(date) ? issue('priorities', i, `Duplicate day "${date}"`) : days.add(date)));
-    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates'] as const) {
+    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates', 'books'] as const) {
       const seen = new Set<string>();
       (data[table] ?? []).forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
     }

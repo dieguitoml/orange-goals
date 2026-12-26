@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { StorageEstimate } from '../api';
 import { DEFAULT_DB_NAME } from '../core/constants';
-import type { Area, ContentItem, DailyPriorities, Goal, InboxItem, Plan, PlanState, ProgressEntry } from '../core/types';
+import type { Area, Book, ContentItem, DailyPriorities, Goal, InboxItem, Plan, PlanState, ProgressEntry } from '../core/types';
 
 /**
  * The browser's IndexedDB is the only storage: the app is a static site without a server.
@@ -17,6 +17,7 @@ export class GoalsDB extends Dexie {
   plans!: Table<Plan, string>;
   planStates!: Table<PlanState, string>;
   priorities!: Table<DailyPriorities, string>;
+  books!: Table<Book, string>;
 
   constructor(name: string = DEFAULT_DB_NAME) {
     super(name);
@@ -30,6 +31,8 @@ export class GoalsDB extends Dexie {
     this.version(2).stores({ content: 'id, stage, goalId', inbox: 'id, createdAt' });
     // v3: calendar (plans + per-occurrence states) and daily priorities.
     this.version(3).stores({ plans: 'id, date, goalId, contentId', planStates: 'id, planId', priorities: 'date' });
+    // v4: bookshelf.
+    this.version(4).stores({ books: 'id, status, goalId' });
   }
 }
 

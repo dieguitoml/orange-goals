@@ -66,13 +66,14 @@ export function planImport(incoming: BackupData, existing: BackupData, mode: Imp
   const [inbox, inboxCounts] = pick(incoming.inbox, existing.inbox, () => false);
   const [plans, planCounts] = pick(incoming.plans, existing.plans, newer);
   const [planStates, stateCounts] = pick(incoming.planStates, existing.planStates, () => false);
+  const [books, bookCounts] = pick(incoming.books, existing.books, newer);
   const [priorities, priorityCounts] = pick(incoming.priorities, existing.priorities, () => false, (d) => d.date);
   const current = merge ? existing.mandala : undefined;
   const takeMandala = !!incoming.mandala && (!current || newer(incoming.mandala, current));
   const mandala = takeMandala ? incoming.mandala : current;
   const settings = merge ? { ...incoming.settings, ...existing.settings } : { ...incoming.settings };
   return {
-    data: reconcileSources({ areas, goals, entries, content, inbox, settings, plans, planStates, priorities, ...(mandala ? { mandala } : {}) }),
+    data: reconcileSources({ areas, goals, entries, content, inbox, settings, plans, planStates, priorities, books, ...(mandala ? { mandala } : {}) }),
     result: {
       mode,
       areas: areaCounts,
@@ -84,6 +85,7 @@ export function planImport(incoming: BackupData, existing: BackupData, mode: Imp
       plans: planCounts,
       planStates: stateCounts,
       priorities: priorityCounts,
+      books: bookCounts,
     },
   };
 }

@@ -1,17 +1,18 @@
 import type { GoalsBackend } from '../api';
 import { buildBackup, parseBackup, planImport } from '../core/backup';
 import { SEED_AREAS } from '../core/constants';
+import * as shelf from '../core/books';
 import * as cal from '../core/calendar';
 import { buildToday } from '../core/calendar/today';
 import * as content from '../core/content';
 import * as ops from '../core/goals';
-import { contentWant, isLinkable, planSource, planWant, requireLinkable, requireManualEntry, sourcedEntryId, syncSourcedEntry, type SourceWant } from '../core/links';
+import { bookWant, contentWant, isLinkable, planSource, planWant, requireLinkable, requireManualEntry, sourcedEntryId, syncSourcedEntry, type SourceWant } from '../core/links';
 import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
-import type { AppSettings, BackupData, ContentItem, EntrySource, Goal, Mandala, MilestoneGoal, Plan, PlanState, ProgressEntry } from '../core/types';
+import type { AppSettings, BackupData, Book, ContentItem, EntrySource, Goal, Mandala, MilestoneGoal, Plan, PlanState, ProgressEntry } from '../core/types';
 import { today } from '../core/utils/dates';
 import { DataError, guard } from '../core/utils/errors';
-import { contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
+import { bookFilterSchema, contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
 import { createDemoData } from './demoData';
 
 /**
@@ -29,6 +30,7 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
   const plans = new Map(initial?.plans?.map((p) => [p.id, p]));
   const planStates = new Map(initial?.planStates?.map((p) => [p.id, p]));
   const priorities = new Map(initial?.priorities?.map((p) => [p.date, p]));
+  const books = new Map(initial?.books?.map((b) => [b.id, b]));
   let seeded = initial !== null;
 
   const findArea = (id: string) => ops.requireFound(areas.get(id), 'Area', id);
@@ -47,12 +49,21 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
     plans: [...plans.values()],
     planStates: [...planStates.values()],
     priorities: [...priorities.values()],
+    books: [...books.values()],
   });
 
   /** Validates first, then applies: a failing call changes nothing. */
   const planSync = (source: EntrySource, want: SourceWant | null) =>
     syncSourcedEntry(source, want, want ? goals.get(want.goalId) : undefined, entries.get(sourcedEntryId(source)), want ? entriesOf(want.goalId) : []);
   const syncPlan = (item: ContentItem) => planSync({ type: 'content', id: item.id }, contentWant(item));
+  const findBook = (id: string) => ops.requireFound(books.get(id), 'Book', id);
+  const saveBook = (book: Book) => {
+    if (book.goalId) requireLinkable(findGoal(book.goalId));
+    const sync = planSync({ type: 'book', id: book.id }, bookWant(book));
+    books.set(book.id, book);
+    applySync(sync);
+    return book;
+  };
   const findPlan = (id: string) => ops.requireFound(plans.get(id), 'Plan', id);
   const statesOf = (planId: string) => [...planStates.values()].filter((s) => s.planId === planId);
   const checkPlanLinks = (plan: Plan) => {
@@ -74,7 +85,8 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
     const linked =
       [...cards.values()].filter((c) => c.goalId === goal.id).length +
       [...plans.values()].filter((p) => p.goalId === goal.id).length +
-      (settings.contentGoalId === goal.id ? 1 : 0);
+      [...books.values()].filter((bk) => bk.goalId === goal.id).length +
+      ([settings.contentGoalId, settings.readingGoalId].includes(goal.id) ? 1 : 0);
     if (linked) throw new DataError('CONFLICT', `"${goal.title}" has cards or plans counting toward it, so it must stay a habit or a numeric goal that adds up. Unlink them first`);
   };
 
@@ -155,7 +167,15 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
           const { goalId: _gone, ...rest } = p;
           plans.set(p.id, { ...rest, updatedAt: now });
         }
-        if (settings.contentGoalId === id) settings = content.patchSettings(settings, { contentGoalId: null });
+        for (const bk of books.values()) {
+          if (bk.goalId !== id) continue;
+          const { goalId: _gone, ...rest } = bk;
+          books.set(bk.id, { ...rest, updatedAt: now });
+        }
+        settings = content.patchSettings(settings, {
+          ...(settings.contentGoalId === id ? { contentGoalId: null } : {}),
+          ...(settings.readingGoalId === id ? { readingGoalId: null } : {}),
+        });
       }),
 
     logProgress: (goalId, input) => run('Log progress', () => saveEntry(ops.buildEntry(findGoal(goalId), input, entriesOf(goalId)))),
@@ -349,11 +369,28 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
         return day;
       }),
 
+    listBooks: (filter = {}) =>
+      run('List books', () => {
+        const { status } = bookFilterSchema.parse(filter);
+        return shelf.sortBooks([...books.values()].filter((bk) => !status || bk.status === status));
+      }),
+    getBook: (id) => run('Get book', () => findBook(id)),
+    createBook: (input) => run('Add book', () => saveBook(shelf.buildBook(input, settings))),
+    updateBook: (id, patch) => run('Update book', () => saveBook(shelf.patchBook(findBook(id), patch))),
+    setBookStatus: (id, status, options = {}) => run('Move book', () => saveBook(shelf.setStatus(findBook(id), status, options.date))),
+    deleteBook: (id) =>
+      run('Delete book', () => {
+        findBook(id);
+        entries.delete(sourcedEntryId({ type: 'book', id }));
+        books.delete(id);
+      }),
+
     getSettings: () => run('Get settings', () => settings),
     updateSettings: (patch) =>
       run('Update settings', () => {
         const next = content.patchSettings(settings, patch);
         if (next.contentGoalId) requireLinkable(findGoal(next.contentGoalId));
+        if (next.readingGoalId) requireLinkable(findGoal(next.readingGoalId));
         return (settings = next);
       }),
 
@@ -362,7 +399,7 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
       run('Import data', () => {
         const mode = importModeSchema.parse(options?.mode);
         const { data: next, result } = planImport(parseBackup(file).data, all(), mode);
-        [areas, goals, entries, cards, inbox, plans, planStates, priorities].forEach((table) => table.clear());
+        [areas, goals, entries, cards, inbox, plans, planStates, priorities, books].forEach((table) => table.clear());
         next.areas.forEach((a) => areas.set(a.id, a));
         next.goals.forEach((g) => goals.set(g.id, g));
         next.entries.forEach((e) => entries.set(e.id, e));
@@ -371,6 +408,7 @@ export function createMemoryBackend(initial: BackupData | null = createDemoData(
         next.plans?.forEach((p) => plans.set(p.id, p));
         next.planStates?.forEach((p) => planStates.set(p.id, p));
         next.priorities?.forEach((p) => priorities.set(p.date, p));
+        next.books?.forEach((bk) => books.set(bk.id, bk));
         settings = next.settings ?? {};
         mandala = next.mandala ?? null;
         return result;

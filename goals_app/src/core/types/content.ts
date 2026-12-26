@@ -76,8 +76,11 @@ export interface InboxItem {
 export interface AppSettings {
   /** Default goal for new content cards. */
   contentGoalId?: string;
+  /** Default goal for new books. */
+  readingGoalId?: string;
 }
 
 export interface SettingsPatch {
   contentGoalId?: string | null;
+  readingGoalId?: string | null;
 }

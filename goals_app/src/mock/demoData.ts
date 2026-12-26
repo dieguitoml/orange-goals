@@ -84,7 +84,14 @@ export function createDemoData(): BackupData {
       { id: 'inbox_1', text: 'idea: what I eat in a day, training day vs rest day', createdAt: at(-2) },
       { id: 'inbox_2', text: 'Ask Ana to film the deadlift form video', createdAt: at(0) },
     ],
-    settings: { contentGoalId: 'goal_posts' },
+    settings: { contentGoalId: 'goal_posts', readingGoalId: 'goal_read' },
+    books: [
+      { id: 'book_atomic', title: 'Atomic Habits', author: 'James Clear', status: 'finished', startedDate: day(-110), finishedDate: day(-90), rating: 5, notes: 'Make it obvious, attractive, easy, satisfying.', goalId: 'goal_read', createdAt: at(-115), updatedAt: at(-90) },
+      { id: 'book_body', title: 'The Body Keeps the Score', author: 'Bessel van der Kolk', status: 'finished', startedDate: day(-70), finishedDate: day(-35), rating: 4, notes: 'Finally finished it', goalId: 'goal_read', createdAt: at(-72), updatedAt: at(-35) },
+      { id: 'book_peak', title: 'Peak', author: 'Anders Ericsson', status: 'reading', startedDate: day(-12), goalId: 'goal_read', createdAt: at(-12), updatedAt: at(-2) },
+      { id: 'book_salt', title: 'Salt, Fat, Acid, Heat', author: 'Samin Nosrat', status: 'want', goalId: 'goal_read', createdAt: at(-20), updatedAt: at(-20) },
+      { id: 'book_brand', title: 'Building a StoryBrand', author: 'Donald Miller', status: 'want', goalId: 'goal_read', createdAt: at(-5), updatedAt: at(-5) },
+    ],
     plans: [
       { id: 'plan_gym', title: 'Gym', date: day(-112), time: '07:00', endTime: '08:15', type: 'gym', note: 'Mon legs · Wed push · Fri pull', repeat: { weekdays: [1, 3, 5] }, goalId: 'goal_gym', createdAt: at(-112), updatedAt: at(-112) },
       { id: 'plan_record', title: 'Record "What\'s in my gym bag"', date: day(0), time: '13:00', type: 'content', contentId: 'content_gymbag', createdAt: at(-1), updatedAt: at(-1) },
@@ -105,7 +112,7 @@ export function createDemoData(): BackupData {
       // 190 km = 38%
       ...log('goal_run', [[-110, 20], [-95, 25], [-80, 30], [-62, 25], [-45, 30], [-28, 28], [-12, 22], [-3, 10, 'Easy run in the park']]),
       ...log('goal_save', [[-100, 400], [-70, 950], [-40, 1500], [-10, 1900]]),
-      ...log('goal_read', [[-90, 1], [-35, 1, 'Finally finished it']]),
+      // Read 24 books: the +1s come from finished books on the shelf (rebuilt by reconcileSources).
       // Gym check-ins come from the ticked gym plan (rebuilt by reconcileSources).
       // Water: most days, a current streak of 6 days (today not yet).
       ...log('goal_water', [...Array.from({ length: 40 }, (_, i) => -46 + i).filter((o) => o % 9 !== 0 && o < -7), -6, -5, -4, -3, -2, -1].map((o): [number, number] => [o, 1])),
