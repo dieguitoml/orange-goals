@@ -1,0 +1,254 @@
+import { useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
+import { Trash } from 'lucide-react'
+import { today, type ContentFormat, type ContentItem, type ContentStage } from '@backend'
+import { useContentTopics, useCreateContent, useDeleteContent, useGoals, useMoveContent, useSettings, useUpdateContent } from '@/services/queries'
+import { Sheet } from '@/components/ui/sheet'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/dialog'
+import { Field, FieldError, Input, Textarea } from '@/components/ui/input'
+import { SegmentedControl } from '@/components/ui/segmented'
+import { CONTENT_FORMATS, CONTENT_STAGES, FORMAT_LABEL, SEED_TOPICS, STAGE_META } from '@/lib/content'
+import { fieldErrors } from '@/lib/errors'
+import { Emoji } from '@/lib/emoji'
+import { cn } from '@/lib/utils'
+import { GoalPicker } from './GoalPicker'
+
+const orNull = (s: string) => (s.trim() ? s : null)
+const orUndef = (s: string) => (s.trim() ? s : undefined)
+
+/**
+ * Create (no `item`) or edit a content card. Edits are saved with the footer button; the stage
+ * menu and delete act straight away.
+ */
+export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: () => void }) {
+  const editing = !!item
+  const create = useCreateContent()
+  const update = useUpdateContent()
+  const move = useMoveContent()
+  const del = useDeleteContent()
+  const topics = useContentTopics()
+  const settings = useSettings()
+  const goals = useGoals()
+
+  const [title, setTitle] = useState(item?.title ?? '')
+  const [format, setFormat] = useState<ContentFormat>(item?.format ?? 'reel')
+  const [topic, setTopic] = useState(item?.topic ?? '')
+  const [hook, setHook] = useState(item?.hook ?? '')
+  const [script, setScript] = useState(item?.script ?? '')
+  const [shotList, setShotList] = useState(item?.shotList ?? '')
+  const [notes, setNotes] = useState(item?.notes ?? '')
+  // undefined = untouched: a new card then takes the default goal from settings.
+  const [goalChoice, setGoalChoice] = useState<string | undefined>(item ? (item.goalId ?? '') : undefined)
+  const [postedDate, setPostedDate] = useState(item?.postedDate ?? today())
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const goalValue = goalChoice ?? settings.data?.contentGoalId ?? ''
+  const goalTitle = (id?: string) => goals.data?.find((g) => g.id === id)?.title
+  const suggestions = topics.data && topics.data.length > 0 ? topics.data : SEED_TOPICS
+  const busy = create.isPending || update.isPending
+  const posted = item?.stage === 'posted'
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setErrors({})
+    try {
+      if (item) {
+        await update.mutateAsync({
+          id: item.id,
+          patch: {
+            title,
+            format,
+            topic: orNull(topic),
+            hook: orNull(hook),
+            script: orNull(script),
+            shotList: orNull(shotList),
+            notes: orNull(notes),
+            goalId: goalValue || null,
+            ...(posted ? { postedDate } : {}),
+          },
+        })
+        toast.success('Saved')
+        onClose()
+      } else {
+        await create.mutateAsync({
+          title,
+          format,
+          topic: orUndef(topic),
+          hook: orUndef(hook),
+          script: orUndef(script),
+          shotList: orUndef(shotList),
+          notes: orUndef(notes),
+          ...(goalChoice !== undefined ? { goalId: goalChoice || null } : {}),
+        })
+        toast.success('Idea added 💡')
+        onClose()
+      }
+    } catch (err) {
+      const fe = fieldErrors(err)
+      if (fe) setErrors(fe)
+    }
+  }
+
+  function moveTo(stage: ContentStage) {
+    if (!item || stage === item.stage) return
+    move.mutate(
+      { id: item.id, stage },
+      {
+        onSuccess: (moved) => {
+          const g = goalTitle(moved.goalId)
+          if (stage === 'posted') toast.success(g ? `Posted 🎉 +1 → ${g}` : 'Posted 🎉')
+          else if (item.stage === 'posted' && g) toast.success(`Moved to ${STAGE_META[stage].label} · −1 on ${g}`)
+          else toast.success(`Moved to ${STAGE_META[stage].label}`)
+        },
+      },
+    )
+  }
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={editing ? 'Edit card' : 'New idea'}
+      description={editing ? undefined : 'Jot it down now; add the details whenever.'}
+      footer={
+        <Button type="submit" form="content-form" size="lg" className="w-full" disabled={busy || !title.trim()}>
+          {editing ? 'Save changes' : 'Add to Ideas'}
+        </Button>
+      }
+    >
+      <form id="content-form" onSubmit={submit} className="flex flex-col gap-5 pt-2" noValidate>
+        <Field label="Title" htmlFor="c-title" error={errors.title}>
+          <Input
+            id="c-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What’s in my gym bag"
+            aria-invalid={!!errors.title}
+            autoComplete="off"
+            autoFocus={!editing}
+          />
+        </Field>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-muted">Format</span>
+          <SegmentedControl<ContentFormat>
+            label="Format"
+            value={format}
+            onChange={setFormat}
+            options={CONTENT_FORMATS.map((f) => ({ value: f, label: FORMAT_LABEL[f] }))}
+          />
+          <FieldError>{errors.format}</FieldError>
+        </div>
+
+        <Field label="Topic" htmlFor="c-topic" error={errors.topic}>
+          <Input id="c-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Fitness" autoComplete="off" aria-invalid={!!errors.topic} />
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {suggestions.map((t) => {
+              const active = topic.trim().toLowerCase() === t.toLowerCase()
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTopic(active ? '' : t)}
+                  className={cn(
+                    'h-8 rounded-full px-3 text-[13px] font-semibold transition active:scale-95',
+                    active ? 'bg-ink text-ink-foreground' : 'bg-surface-2 text-foreground/80 hover:text-foreground',
+                  )}
+                >
+                  {t}
+                </button>
+              )
+            })}
+          </div>
+        </Field>
+
+        <Field label="Hook" htmlFor="c-hook" error={errors.hook} hint="The first line or first 2 seconds.">
+          <Input id="c-hook" value={hook} onChange={(e) => setHook(e.target.value)} placeholder="Why I stopped snoozing" autoComplete="off" />
+        </Field>
+        <Field label="Script" htmlFor="c-script" error={errors.script}>
+          <Textarea id="c-script" value={script} onChange={(e) => setScript(e.target.value)} rows={3} />
+        </Field>
+        <Field label="Shot list" htmlFor="c-shots" error={errors.shotList} hint="One shot per line.">
+          <Textarea id="c-shots" value={shotList} onChange={(e) => setShotList(e.target.value)} rows={3} />
+        </Field>
+        <Field label="Notes" htmlFor="c-notes" error={errors.notes}>
+          <Textarea id="c-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+        </Field>
+
+        <Field label="Counts toward" htmlFor="c-goal" error={errors.goalId} hint="Posting adds +1 to this goal.">
+          <GoalPicker id="c-goal" value={goalValue} onChange={setGoalChoice} invalid={!!errors.goalId} />
+        </Field>
+
+        {posted && (
+          <Field label="Posted on" htmlFor="c-posted" error={errors.postedDate}>
+            <Input
+              id="c-posted"
+              type="date"
+              max={today()}
+              value={postedDate}
+              onChange={(e) => setPostedDate(e.target.value || today())}
+              aria-invalid={!!errors.postedDate}
+            />
+          </Field>
+        )}
+
+        <FieldError>{errors._form}</FieldError>
+      </form>
+
+      {item && (
+        <div className="mt-6 space-y-5 border-t border-border/70 pt-5">
+          <div>
+            <h3 className="mb-2 text-[13px] font-medium text-muted">Move to</h3>
+            <div role="radiogroup" aria-label="Stage" className="flex flex-wrap gap-1.5">
+              {CONTENT_STAGES.map((s) => {
+                const active = s === item.stage
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    disabled={move.isPending}
+                    onClick={() => moveTo(s)}
+                    className={cn(
+                      'flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition active:scale-95 disabled:opacity-60',
+                      active ? 'bg-ink text-ink-foreground' : 'bg-surface-2 text-foreground/80 hover:text-foreground',
+                    )}
+                  >
+                    <Emoji className="text-[14px]">{STAGE_META[s].emoji}</Emoji>
+                    {STAGE_META[s].label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+            <Trash className="size-4" /> Delete card
+          </Button>
+          <ConfirmDialog
+            open={confirmDelete}
+            onOpenChange={setConfirmDelete}
+            title="Delete this card?"
+            description={
+              posted && item.goalId && goalTitle(item.goalId)
+                ? `“${item.title}” will be removed, and its +1 on “${goalTitle(item.goalId)}” with it.`
+                : `“${item.title}” will be removed. This can’t be undone.`
+            }
+            confirmLabel="Delete"
+            destructive
+            busy={del.isPending}
+            onConfirm={() => {
+              // Close first, so the board doesn't look for a card that's gone.
+              setConfirmDelete(false)
+              onClose()
+              del.mutate(item.id)
+            }}
+          />
+        </div>
+      )}
+    </Sheet>
+  )
+}

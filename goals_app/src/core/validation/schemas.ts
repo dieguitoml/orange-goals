@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, MANDALA_SIZE } from '../types';
+import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, CONTENT_FORMATS, CONTENT_STAGES, MANDALA_SIZE } from '../types';
 import { isValidLocalDate } from '../utils/dates';
 
 /** Zod schemas mirroring the exported interfaces. Used at every trust boundary. */
@@ -75,7 +75,37 @@ export const entrySchema = z.object({
   value: z.number(),
   note: noteSchema.optional(),
   loggedAt: isoTimestampSchema,
+  source: z.object({ type: z.enum(['content', 'plan', 'book']), id: idSchema, date: localDateSchema.optional() }).optional(),
 });
+
+const longTextSchema = z.string().trim().max(5000);
+const topicSchema = z.string().trim().min(1).max(40);
+export const contentStageSchema = z.enum(CONTENT_STAGES);
+export const contentFormatSchema = z.enum(CONTENT_FORMATS);
+export const contentSchema = z
+  .object({
+    id: idSchema,
+    title: titleSchema,
+    format: contentFormatSchema,
+    topic: topicSchema.optional(),
+    stage: contentStageSchema,
+    hook: longTextSchema.optional(),
+    script: longTextSchema.optional(),
+    shotList: longTextSchema.optional(),
+    notes: longTextSchema.optional(),
+    goalId: idSchema.optional(),
+    postedDate: localDateSchema.optional(),
+    order: orderSchema,
+    createdAt: isoTimestampSchema,
+    updatedAt: isoTimestampSchema,
+  })
+  .superRefine((c, ctx) => {
+    if ((c.stage === 'posted') !== (c.postedDate !== undefined)) {
+      ctx.addIssue({ code: 'custom', path: ['postedDate'], message: 'Set exactly when the card is posted' });
+    }
+  });
+export const inboxItemSchema = z.object({ id: idSchema, text: z.string().trim().min(1, 'Required').max(1000), createdAt: isoTimestampSchema });
+export const settingsSchema = z.object({ contentGoalId: idSchema.optional() });
 
 // ---- Inputs (strict: a misspelled field is an error, not silently ignored) ----
 
@@ -131,6 +161,32 @@ export const entryPatchSchema = z.strictObject({
   value: z.number().optional(),
   note: noteSchema.nullable().optional(),
 });
+export const contentInputSchema = z.strictObject({
+  title: titleSchema,
+  format: contentFormatSchema.optional(),
+  topic: topicSchema.optional(),
+  stage: z.enum(['idea', 'toRecord', 'toEdit', 'ready']).optional(),
+  hook: longTextSchema.optional(),
+  script: longTextSchema.optional(),
+  shotList: longTextSchema.optional(),
+  notes: longTextSchema.optional(),
+  goalId: idSchema.nullable().optional(),
+});
+export const contentPatchSchema = z.strictObject({
+  title: titleSchema.optional(),
+  format: contentFormatSchema.optional(),
+  topic: topicSchema.nullable().optional(),
+  hook: longTextSchema.nullable().optional(),
+  script: longTextSchema.nullable().optional(),
+  shotList: longTextSchema.nullable().optional(),
+  notes: longTextSchema.nullable().optional(),
+  goalId: idSchema.nullable().optional(),
+  postedDate: localDateSchema.optional(),
+});
+export const moveContentOptionsSchema = z.strictObject({ index: z.number().int().nonnegative().optional(), postedDate: localDateSchema.optional() });
+export const contentFilterSchema = z.strictObject({ stage: contentStageSchema.optional() });
+export const captureTextSchema = z.string().trim().min(1, 'Required').max(1000);
+export const settingsPatchSchema = z.strictObject({ contentGoalId: idSchema.nullable().optional() });
 export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });
 export const importModeSchema = z.enum(['replace', 'merge']);
 
@@ -159,13 +215,21 @@ export const backupFileSchema = z
     schemaVersion: z.literal(BACKUP_SCHEMA_VERSION),
     exportedAt: isoTimestampSchema,
     appVersion: z.string(),
-    data: z.object({ areas: z.array(areaSchema), goals: z.array(goalSchema), entries: z.array(entrySchema), mandala: mandalaSchema.optional() }),
+    data: z.object({
+      areas: z.array(areaSchema),
+      goals: z.array(goalSchema),
+      entries: z.array(entrySchema),
+      mandala: mandalaSchema.optional(),
+      content: z.array(contentSchema).optional(),
+      inbox: z.array(inboxItemSchema).optional(),
+      settings: settingsSchema.optional(),
+    }),
   })
   .superRefine(({ data }, ctx) => {
     const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });
-    for (const table of ['areas', 'goals', 'entries'] as const) {
+    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox'] as const) {
       const seen = new Set<string>();
-      data[table].forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
+      (data[table] ?? []).forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
     }
     const areaIds = new Set(data.areas.map((a) => a.id));
     const kinds = new Map(data.goals.map((g) => [g.id, g.kind]));

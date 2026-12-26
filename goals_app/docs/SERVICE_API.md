@@ -118,6 +118,51 @@ their progress.
 | `updateMandalaPillar(index, { title?, actions? })` | One outer block, `index` 0–7. `actions` lists all 8 as `{ title, done }`. |
 | `clearMandala()` | Deletes the chart. Cannot be undone. |
 
+## Content board
+
+Cards move **Idea → To record → To edit → Ready → Posted** (`ContentStage`: `idea`, `toRecord`, `toEdit`, `ready`, `posted`).
+Each card has a `title`, a `format` (`reel` (default), `carousel`, `story`, `post`), an optional free-text `topic`, and
+optional `hook`, `script`, `shotList` and `notes`.
+
+**Posting counts toward a goal.** A card with a `goalId` adds **+1** to that goal when it moves into Posted, dated
+`postedDate` (default today, never in the future). Moving it out of Posted, unlinking it or deleting it removes the +1.
+Changing the goal or the posted date moves the +1. These entries carry `source: { type: 'content', id }` and are
+**read-only**: `updateEntry`/`deleteEntry` reject them with `CONFLICT`, so undo them from the card instead. Show "from: ‹card›" next to them.
+Only numeric goals with `aggregation: 'sum'` can be linked (otherwise `VALIDATION`). Manual logs on the same goal still work.
+
+| Function | |
+|---|---|
+| `listContent({ stage? })` | Board order: by stage, then `order`. |
+| `getContent(id)` | |
+| `createContent({ title, format?, topic?, stage?, hook?, script?, shotList?, notes?, goalId? })` | Appended to its column (default `idea`; `posted` isn't allowed here). `goalId` defaults to `settings.contentGoalId`, and `null` opts out. |
+| `updateContent(id, patch)` | `null` clears a field. `postedDate` only applies to posted cards. Stage and order change only through `moveContent`. |
+| `moveContent(id, stage, { index?, postedDate? })` | One-tap "next stage", drag-and-drop, or reorder within a column (same stage plus `index`). Returns the moved card. |
+| `deleteContent(id)` | Also removes its +1. |
+| `listContentTopics()` | Distinct topics in use (case-insensitive), alphabetical. Seed the chips with Fitness / Food / Lifestyle when it's empty. |
+
+## Quick capture
+
+| Function | |
+|---|---|
+| `captureThought(text)` | One input, one tap. Stored in the inbox (max 1000 chars). |
+| `listInbox()` | Newest first. |
+| `inboxToContent(id, { format?, topic?, goalId?, … })` | Turns the thought into an Idea card and removes it from the inbox. The first line becomes the title, and longer text goes into `notes`. |
+| `deleteInboxItem(id)` | |
+
+More triage targets (plan, Today priority) arrive with the calendar.
+
+## Settings
+
+| Function | |
+|---|---|
+| `getSettings()` | `{ contentGoalId? }` |
+| `updateSettings({ contentGoalId: id \| null })` | The default goal for new cards. It must be linkable. Deleting that goal clears it. |
+
+A goal that cards count toward can't stop being linkable (`updateGoal` → `CONFLICT`). Deleting it leaves its cards
+in place, unlinked.
+
+`getDashboard()` also returns `contentCounts` (cards per stage) and `inboxCount`.
+
 ## Backup
 
 | Function | Notes |
@@ -126,6 +171,7 @@ their progress.
 | `importData(file, { mode })` | Takes the object or the file's text. Checked completely before writing, and written all or nothing. Returns imported and skipped counts. |
 
 - `mode: 'replace'` deletes everything first. Ask the user to confirm.
-- `mode: 'merge'` adds what is missing. When a goal or the mandala chart exists on both sides the most recently updated one wins; areas and entries that already exist stay as they are.
+- `mode: 'merge'` adds what is missing. When a goal, content card or the mandala chart exists on both sides, the most recently updated one wins. Areas, entries, inbox items and settings that already exist stay as they are.
+- Either way, **cards are the truth**: after an import every card's +1 is rebuilt from its stage and goal, and links to goals that no longer exist are dropped. Backups made before the content board existed import fine.
 
 Clearing the browser's site data deletes the goals, so remind the user to export now and then.

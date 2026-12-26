@@ -34,3 +34,21 @@ describe('IndexedDB', () => {
     expect(toDataError('boom', 'Save').code).toBe('DB');
   });
 });
+
+describe('IndexedDB upgrade to v2', () => {
+  it('keeps v1 data and adds the content tables', async () => {
+    const { default: Dexie } = await import('dexie');
+    const v1 = new Dexie('upgrade_v1');
+    v1.version(1).stores({ areas: 'id', goals: 'id, areaId', entries: 'id, goalId, [goalId+date]', meta: 'key' });
+    await v1.table('areas').put({ id: 'area_fun', name: 'Fun', emoji: '🎉', color: '#E0A526', order: 0 });
+    await v1.table('meta').put({ key: 'areasSeeded', value: true });
+    v1.close();
+
+    const b = createDexieBackend(new GoalsDB('upgrade_v1'));
+    expect(await b.initializeApp()).toEqual({ seededAreas: 0 });
+    expect((await b.listAreas()).map((a) => a.id)).toEqual(['area_fun']);
+    expect(await b.listContent()).toEqual([]);
+    await b.captureThought('works after upgrade');
+    expect(await b.listInbox()).toHaveLength(1);
+  });
+});

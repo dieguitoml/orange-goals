@@ -1,4 +1,5 @@
 import type { Area, Goal, IsoTimestamp, ProgressEntry } from './domain';
+import type { AppSettings, ContentItem, InboxItem } from './content';
 import type { Mandala } from './mandala';
 
 export const BACKUP_FORMAT = 'goals-app-backup';
@@ -10,6 +11,10 @@ export interface BackupData {
   entries: ProgressEntry[];
   /** Absent when there is no chart, and in backups made before the chart existed. */
   mandala?: Mandala;
+  /** The optional collections below are absent in backups made before they existed. */
+  content?: ContentItem[];
+  inbox?: InboxItem[];
+  settings?: AppSettings;
 }
 
 export interface BackupFile {
@@ -34,4 +39,6 @@ export interface ImportResult {
   goals: ImportCounts;
   entries: ImportCounts;
   mandala: ImportCounts;
+  content: ImportCounts;
+  inbox: ImportCounts;
 }

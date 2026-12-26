@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Archive, ArchiveArrowUp, CalendarClock, Check, ChevronDown, ChevronUp, CircleCheck, Flag, Pencil, Plus, RotateCcw, Trash } from 'lucide-react'
 import { isDataError, toLocalDate, today, type Area, type Goal, type GoalProgress, type MilestoneGoal, type NumericGoal, type ProgressEntry } from '@backend'
@@ -9,6 +9,7 @@ import {
   useArchiveGoal,
   useDeleteEntry,
   useDeleteGoal,
+  useContentItem,
   useEntries,
   useGoal,
   useGoalProgress,
@@ -254,13 +255,18 @@ function EntriesList({ goal }: { goal: NumericGoal }) {
                     {relativeDay(e.date)}
                     {e.note ? ` · ${e.note}` : ''}
                   </div>
+                  {e.source && <EntrySourceLine source={e.source} />}
                 </div>
-                <button type="button" aria-label="Edit entry" onClick={() => setEditing(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground">
-                  <Pencil className="size-4" />
-                </button>
-                <button type="button" aria-label="Delete entry" onClick={() => setDeleting(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
-                  <Trash className="size-4" />
-                </button>
+                {!e.source && (
+                  <>
+                    <button type="button" aria-label="Edit entry" onClick={() => setEditing(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground">
+                      <Pencil className="size-4" />
+                    </button>
+                    <button type="button" aria-label="Delete entry" onClick={() => setDeleting(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
+                      <Trash className="size-4" />
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -278,6 +284,20 @@ function EntriesList({ goal }: { goal: NumericGoal }) {
         onConfirm={() => deleting && del.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
       />
     </section>
+  )
+}
+
+/** "from: ‹card title›" for entries written by a linked card. They're read-only here. */
+function EntrySourceLine({ source }: { source: NonNullable<ProgressEntry['source']> }) {
+  const card = useContentItem(source.type === 'content' ? source.id : undefined)
+  if (source.type !== 'content') return <div className="truncate text-[12.5px] font-medium text-muted">from a linked {source.type}</div>
+  if (card.isPending) return <div className="h-4 w-28 animate-shimmer rounded bg-surface-2" />
+  if (card.isError || !card.data)
+    return <div className="truncate text-[12.5px] font-medium text-muted">from a content card</div>
+  return (
+    <Link to={`/content?stage=${card.data.stage}&card=${card.data.id}`} className="block truncate text-[12.5px] font-medium text-primary hover:underline">
+      from: {card.data.title}
+    </Link>
   )
 }
 

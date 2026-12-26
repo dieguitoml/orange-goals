@@ -1,3 +1,4 @@
+import type { ContentStage } from './content';
 import type { Area, Goal, IsoTimestamp, LocalDate, Milestone } from './domain';
 
 export type Pace = 'ahead' | 'onTrack' | 'behind' | 'done' | 'notStarted';
@@ -63,6 +64,10 @@ export interface Dashboard {
   upcomingMilestones: UpcomingMilestone[];
   /** The 10 latest, newest first. */
   recentActivity: ActivityItem[];
+  /** Cards per board stage. */
+  contentCounts: Record<ContentStage, number>;
+  /** Thoughts captured and not sorted yet. */
+  inboxCount: number;
 }
 
 export interface TrendPoint {
