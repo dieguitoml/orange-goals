@@ -1,5 +1,14 @@
 import type {
+  AppSettings,
   Area,
+  ContentFilter,
+  ContentInput,
+  ContentItem,
+  ContentPatch,
+  ContentStage,
+  InboxItem,
+  MoveContentOptions,
+  SettingsPatch,
   AreaInput,
   AreaPatch,
   AreaSummary,
@@ -80,6 +89,34 @@ export interface GoalsBackend {
   /** `index` is 0–7. */
   updateMandalaPillar(index: number, patch: MandalaPillarPatch): Promise<Mandala>;
   clearMandala(): Promise<void>;
+
+  // ---- Content board ----
+  /** Board order: by stage, then position. */
+  listContent(filter?: ContentFilter): Promise<ContentItem[]>;
+  getContent(id: string): Promise<ContentItem>;
+  /** Links to `settings.contentGoalId` unless `goalId` is given (`null` = none). */
+  createContent(input: ContentInput): Promise<ContentItem>;
+  /** Changing `goalId` or a posted card's `postedDate` moves its +1. */
+  updateContent(id: string, patch: ContentPatch): Promise<ContentItem>;
+  /** Into `posted`: +1 on the linked goal (dated `postedDate`, default today). Out of it: the +1 is removed. Same stage + index = reorder. */
+  moveContent(id: string, stage: ContentStage, options?: MoveContentOptions): Promise<ContentItem>;
+  /** Also removes its +1. */
+  deleteContent(id: string): Promise<void>;
+  /** Distinct topics in use, alphabetical, for suggestion chips. */
+  listContentTopics(): Promise<string[]>;
+
+  // ---- Quick capture ----
+  captureThought(text: string): Promise<InboxItem>;
+  /** Newest first. */
+  listInbox(): Promise<InboxItem[]>;
+  deleteInboxItem(id: string): Promise<void>;
+  /** Turns a captured thought into an Idea card and removes it from the inbox. */
+  inboxToContent(id: string, input?: Omit<ContentInput, 'title' | 'stage'>): Promise<ContentItem>;
+
+  // ---- Settings ----
+  getSettings(): Promise<AppSettings>;
+  /** `contentGoalId` must be a numeric goal that adds up (VALIDATION otherwise). */
+  updateSettings(patch: SettingsPatch): Promise<AppSettings>;
 
   exportData(): Promise<BackupFile>;
   /** Accepts the parsed object or the file's JSON text. */

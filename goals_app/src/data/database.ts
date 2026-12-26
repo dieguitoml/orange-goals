@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { StorageEstimate } from '../api';
 import { DEFAULT_DB_NAME } from '../core/constants';
-import type { Area, Goal, ProgressEntry } from '../core/types';
+import type { Area, ContentItem, Goal, InboxItem, ProgressEntry } from '../core/types';
 
 /**
  * The browser's IndexedDB is the only storage: the app is a static site without a server.
@@ -12,6 +12,8 @@ export class GoalsDB extends Dexie {
   goals!: Table<Goal, string>;
   entries!: Table<ProgressEntry, string>;
   meta!: Table<{ key: string; value: unknown }, string>;
+  content!: Table<ContentItem, string>;
+  inbox!: Table<InboxItem, string>;
 
   constructor(name: string = DEFAULT_DB_NAME) {
     super(name);
@@ -21,6 +23,8 @@ export class GoalsDB extends Dexie {
       entries: 'id, goalId, [goalId+date]',
       meta: 'key',
     });
+    // v2: content board + capture inbox. Additive: existing tables are untouched.
+    this.version(2).stores({ content: 'id, stage, goalId', inbox: 'id, createdAt' });
   }
 }
 

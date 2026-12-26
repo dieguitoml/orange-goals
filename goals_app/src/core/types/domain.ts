@@ -54,6 +54,14 @@ export interface MilestoneGoal extends GoalBase {
 
 export type Goal = NumericGoal | MilestoneGoal;
 
+/** What wrote an entry automatically. Absent = logged by hand. */
+export interface EntrySource {
+  type: 'content' | 'plan' | 'book';
+  id: string;
+  /** The occurrence of a repeating plan. */
+  date?: LocalDate;
+}
+
 /** A logged value of a numeric goal. */
 export interface ProgressEntry {
   id: string;
@@ -62,4 +70,6 @@ export interface ProgressEntry {
   value: number;
   note?: string;
   loggedAt: IsoTimestamp;
+  /** Set on entries written by a linked card / plan / book. Those are read-only: undo them from the source. */
+  source?: EntrySource;
 }

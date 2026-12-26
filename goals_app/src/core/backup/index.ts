@@ -2,6 +2,7 @@ import { APP_VERSION } from '../constants';
 import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, type BackupData, type BackupFile, type ImportCounts, type ImportMode, type ImportResult } from '../types';
 import { nowIso } from '../utils/dates';
 import { DataError } from '../utils/errors';
+import { reconcileSources } from '../links';
 import { backupFileSchema } from '../validation';
 
 export function buildBackup(data: BackupData): BackupFile {
@@ -36,31 +37,42 @@ export function parseBackup(input: unknown): BackupFile {
 }
 
 /**
- * Decides which records of a backup to write. In merge mode an existing record is only replaced
- * by a goal (or mandala chart) with a newer `updatedAt`; areas and entries that already exist are kept as they are.
+ * Computes the complete data after an import. Merge: existing areas, entries, inbox items and
+ * settings are kept; a goal, card or mandala chart is replaced only by a newer `updatedAt`.
+ * Replace: the backup is the new data. Either way sources are the truth afterwards: sourced
+ * entries are rebuilt from the cards (see core/links) and dangling links are dropped.
  */
-export function planImport(incoming: BackupData, existing: BackupData, mode: ImportMode): { write: BackupData; result: ImportResult } {
-  const pick = <T extends { id: string }>(items: T[], current: T[], wins: (item: T, cur: T) => boolean): [T[], ImportCounts] => {
-    const byId = new Map(mode === 'merge' ? current.map((c) => [c.id, c]) : []);
+export function planImport(incoming: BackupData, existing: BackupData, mode: ImportMode): { data: BackupData; result: ImportResult } {
+  const merge = mode === 'merge';
+  const pick = <T extends { id: string }>(items: T[] = [], current: T[] = [], wins: (item: T, cur: T) => boolean): [T[], ImportCounts] => {
+    const byId = new Map(merge ? current.map((c) => [c.id, c]) : []);
     const chosen = items.filter((item) => {
       const cur = byId.get(item.id);
       return !cur || wins(item, cur);
     });
-    return [chosen, { imported: chosen.length, skipped: items.length - chosen.length }];
+    for (const c of chosen) byId.set(c.id, c);
+    return [[...byId.values()], { imported: chosen.length, skipped: items.length - chosen.length }];
   };
+  const newer = (a: { updatedAt: string }, b: { updatedAt: string }) => Date.parse(a.updatedAt) > Date.parse(b.updatedAt);
   const [areas, areaCounts] = pick(incoming.areas, existing.areas, () => false);
-  const [goals, goalCounts] = pick(incoming.goals, existing.goals, (a, b) => Date.parse(a.updatedAt) > Date.parse(b.updatedAt));
+  const [goals, goalCounts] = pick(incoming.goals, existing.goals, newer);
   const [entries, entryCounts] = pick(incoming.entries, existing.entries, () => false);
-  const current = mode === 'merge' ? existing.mandala : undefined;
-  const mandala = incoming.mandala && (!current || Date.parse(incoming.mandala.updatedAt) > Date.parse(current.updatedAt)) ? incoming.mandala : undefined;
+  const [content, contentCounts] = pick(incoming.content, existing.content, newer);
+  const [inbox, inboxCounts] = pick(incoming.inbox, existing.inbox, () => false);
+  const current = merge ? existing.mandala : undefined;
+  const takeMandala = !!incoming.mandala && (!current || newer(incoming.mandala, current));
+  const mandala = takeMandala ? incoming.mandala : current;
+  const settings = merge ? { ...incoming.settings, ...existing.settings } : { ...incoming.settings };
   return {
-    write: { areas, goals, entries, ...(mandala ? { mandala } : {}) },
+    data: reconcileSources({ areas, goals, entries, content, inbox, settings, ...(mandala ? { mandala } : {}) }),
     result: {
       mode,
       areas: areaCounts,
       goals: goalCounts,
       entries: entryCounts,
-      mandala: { imported: mandala ? 1 : 0, skipped: incoming.mandala && !mandala ? 1 : 0 },
+      mandala: { imported: takeMandala ? 1 : 0, skipped: incoming.mandala && !takeMandala ? 1 : 0 },
+      content: contentCounts,
+      inbox: inboxCounts,
     },
   };
 }

@@ -1,5 +1,6 @@
 import { SEED_AREAS } from '../core/constants';
-import type { BackupData, Goal, Mandala, ProgressEntry } from '../core/types';
+import { reconcileSources } from '../core/links';
+import type { BackupData, ContentItem, Goal, Mandala, ProgressEntry } from '../core/types';
 import { addDays, parseLocalDate, today } from '../core/utils/dates';
 
 /** Realistic demo content, relative to today so that it always looks current. */
@@ -11,6 +12,7 @@ export function createDemoData(): BackupData {
   const goals: Goal[] = [
     { ...started, id: 'goal_run', areaId: 'area_health', title: 'Run 500 km', why: 'Feel strong and sleep better', kind: 'numeric', unit: 'km', startValue: 0, targetValue: 500, aggregation: 'sum' },
     { ...started, id: 'goal_save', areaId: 'area_money', title: 'Save €5k', why: 'A cushion for the move', kind: 'numeric', unit: '€', startValue: 0, targetValue: 5000, aggregation: 'latest' },
+    { ...started, id: 'goal_posts', areaId: 'area_career', title: '100 Instagram posts', why: 'Build the fitness & lifestyle account', kind: 'numeric', unit: 'posts', startValue: 0, targetValue: 100, aggregation: 'sum' },
     { ...started, id: 'goal_read', areaId: 'area_fun', title: 'Read 24 books', kind: 'numeric', unit: 'books', startValue: 0, targetValue: 24, aggregation: 'sum' },
     {
       ...started,
@@ -50,7 +52,30 @@ export function createDemoData(): BackupData {
     ],
   };
 
-  return {
+  // Posted cards get their +1 on goal_posts from reconcileSources() below.
+  const card = (id: string, title: string, stage: ContentItem['stage'], order: number, extra: Partial<ContentItem> = {}): ContentItem => ({
+    id: `content_${id}`, title, format: 'reel', stage, order, goalId: 'goal_posts', createdAt: at(-30), updatedAt: at(-1), ...extra,
+  });
+  const posted = (id: string, title: string, offset: number, order: number, extra: Partial<ContentItem> = {}) =>
+    card(id, title, 'posted', order, { postedDate: day(offset), updatedAt: at(offset), ...extra });
+  const content: ContentItem[] = [
+    card('core', '5-minute core finisher', 'idea', 0, { topic: 'Fitness', hook: 'No equipment, no excuses' }),
+    card('oats', 'Protein oats 3 ways', 'idea', 1, { topic: 'Food', format: 'carousel' }),
+    card('sunday', 'My Sunday reset routine', 'idea', 2, { topic: 'Lifestyle' }),
+    card('gymbag', "What's in my gym bag", 'toRecord', 0, { topic: 'Fitness', shotList: 'Bag on bench\nItems one by one\nZip + walk out' }),
+    card('legday', 'Leg day: full workout', 'toRecord', 1, { topic: 'Fitness' }),
+    card('mealprep', 'Sunday meal prep', 'toEdit', 0, { topic: 'Food', script: 'Intro: 4 meals in 1h…' }),
+    card('morning', 'Morning routine (6am)', 'ready', 0, { topic: 'Lifestyle', hook: 'Why I stopped snoozing' }),
+    ...Array.from({ length: 9 }, (_, i) => posted(`p${i}`, ['First gym vlog', 'Pantry tour', 'Running shoes review', 'Desk setup', 'Pilates at home', 'Matcha recipe', 'Week in my life', 'Gym outfit haul', 'Stretch routine'][i]!, -100 + i * 11, i, { topic: ['Fitness', 'Food', 'Fitness', 'Lifestyle', 'Fitness', 'Food', 'Lifestyle', 'Fitness', 'Fitness'][i]! })),
+  ];
+
+  return reconcileSources({
+    content,
+    inbox: [
+      { id: 'inbox_1', text: 'idea: what I eat in a day, training day vs rest day', createdAt: at(-2) },
+      { id: 'inbox_2', text: 'Ask Ana to film the deadlift form video', createdAt: at(0) },
+    ],
+    settings: { contentGoalId: 'goal_posts' },
     mandala,
     areas: SEED_AREAS.map((a) => ({ ...a })),
     goals,
@@ -60,5 +85,5 @@ export function createDemoData(): BackupData {
       ...log('goal_save', [[-100, 400], [-70, 950], [-40, 1500], [-10, 1900]]),
       ...log('goal_read', [[-90, 1], [-35, 1, 'Finally finished it']]),
     ],
-  };
+  });
 }

@@ -1,5 +1,5 @@
 import { RECENT_ACTIVITY_LIMIT, UPCOMING_MILESTONE_DAYS } from '../constants';
-import type { ActivityItem, Area, AreaSummary, BackupData, Dashboard, Goal, GoalWithProgress, LocalDate, ProgressEntry, UpcomingMilestone } from '../types';
+import { CONTENT_STAGES, type ActivityItem, type Area, type AreaSummary, type BackupData, type ContentStage, type Dashboard, type Goal, type GoalWithProgress, type LocalDate, type ProgressEntry, type UpcomingMilestone } from '../types';
 import { sortAreas, sortGoals } from '../goals';
 import { daysBetween, today } from '../utils/dates';
 import { localDateSchema } from '../validation';
@@ -47,7 +47,7 @@ export function buildAreaSummary(area: Area, goals: Goal[], entries: ProgressEnt
   return summarizeArea(area, records.map((r) => ({ goal: r.goal, progress: computeGoalProgress(r.goal, r.entries, date ?? today()) })));
 }
 
-export function buildDashboard({ areas, goals, entries }: BackupData, date?: LocalDate): Dashboard {
+export function buildDashboard({ areas, goals, entries, content = [], inbox = [] }: BackupData, date?: LocalDate): Dashboard {
   const records = groupRecords(goals, entries, date);
   const day = date ?? today();
   const all = records.map((r) => ({ goal: r.goal, progress: computeGoalProgress(r.goal, r.entries, day) }));
@@ -63,6 +63,8 @@ export function buildDashboard({ areas, goals, entries }: BackupData, date?: Loc
       .flatMap(activity)
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, RECENT_ACTIVITY_LIMIT),
+    contentCounts: Object.fromEntries(CONTENT_STAGES.map((stage) => [stage, content.filter((c) => c.stage === stage).length])) as Record<ContentStage, number>,
+    inboxCount: inbox.length,
   };
 }
 
