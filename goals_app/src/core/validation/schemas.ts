@@ -1,0 +1,157 @@
+import { z } from 'zod';
+import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION } from '../types';
+import { isValidLocalDate } from '../utils/dates';
+
+/** Zod schemas mirroring the exported interfaces. Used at every trust boundary. */
+
+export const localDateSchema = z.string().refine(isValidLocalDate, 'Expected a valid YYYY-MM-DD date');
+export const isoTimestampSchema = z.iso.datetime();
+const idSchema = z.string().min(1);
+const titleSchema = z.string().trim().min(1, 'Required').max(200);
+const whySchema = z.string().trim().max(2000);
+const noteSchema = z.string().trim().max(1000);
+const unitSchema = z.string().trim().min(1, 'Required').max(20);
+const orderSchema = z.number().int().nonnegative();
+const statusSchema = z.enum(['active', 'done', 'archived']);
+const aggregationSchema = z.enum(['sum', 'latest']);
+
+// ---- Stored records ----
+
+export const areaSchema = z.object({
+  id: idSchema,
+  name: titleSchema,
+  emoji: z.string().trim().min(1, 'Required').max(32),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Expected a #RRGGBB color'),
+  order: orderSchema,
+});
+
+export const milestoneSchema = z.object({
+  id: idSchema,
+  title: titleSchema,
+  dueDate: localDateSchema.optional(),
+  doneAt: isoTimestampSchema.optional(),
+  order: orderSchema,
+});
+
+const goalBase = {
+  id: idSchema,
+  areaId: idSchema,
+  title: titleSchema,
+  why: whySchema.optional(),
+  startDate: localDateSchema,
+  deadline: localDateSchema,
+  status: statusSchema,
+  createdAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+};
+
+export const goalSchema = z
+  .discriminatedUnion('kind', [
+    z.object({
+      ...goalBase,
+      kind: z.literal('numeric'),
+      unit: unitSchema,
+      startValue: z.number(),
+      targetValue: z.number(),
+      aggregation: aggregationSchema,
+    }),
+    z.object({ ...goalBase, kind: z.literal('milestone'), milestones: z.array(milestoneSchema) }),
+  ])
+  .superRefine((g, ctx) => {
+    const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+    if (g.deadline < g.startDate) issue('deadline', 'Must not be before the start date');
+    if (g.kind === 'numeric') {
+      if (g.targetValue === g.startValue) issue('targetValue', 'Must differ from the start value');
+      else if (g.aggregation === 'sum' && g.targetValue < g.startValue) issue('targetValue', 'Must be above the start value when progress is summed');
+    } else if (new Set(g.milestones.map((m) => m.id)).size !== g.milestones.length) {
+      issue('milestones', 'Duplicate milestone id');
+    }
+  });
+
+export const entrySchema = z.object({
+  id: idSchema,
+  goalId: idSchema,
+  date: localDateSchema,
+  value: z.number(),
+  note: noteSchema.optional(),
+  loggedAt: isoTimestampSchema,
+});
+
+// ---- Inputs (strict: a misspelled field is an error, not silently ignored) ----
+
+export const areaInputSchema = z.strictObject({ ...areaSchema.omit({ id: true }).shape, order: orderSchema.optional() });
+export const areaPatchSchema = areaInputSchema.partial();
+
+export const milestoneInputSchema = z.strictObject({ title: titleSchema, dueDate: localDateSchema.optional() });
+export const milestonePatchSchema = z.strictObject({ title: titleSchema.optional(), dueDate: localDateSchema.nullable().optional() });
+
+const goalInputBase = {
+  areaId: idSchema,
+  title: titleSchema,
+  why: whySchema.optional(),
+  startDate: localDateSchema.optional(),
+  deadline: localDateSchema.optional(),
+};
+
+export const goalInputSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...goalInputBase,
+    kind: z.literal('numeric'),
+    unit: unitSchema,
+    startValue: z.number().default(0),
+    targetValue: z.number(),
+    aggregation: aggregationSchema,
+  }),
+  z.strictObject({ ...goalInputBase, kind: z.literal('milestone'), milestones: z.array(milestoneInputSchema).default([]) }),
+]);
+
+const goalPatchBase = {
+  areaId: idSchema.optional(),
+  title: titleSchema.optional(),
+  why: whySchema.nullable().optional(),
+  startDate: localDateSchema.optional(),
+  deadline: localDateSchema.optional(),
+  status: statusSchema.optional(),
+};
+
+export const goalPatchSchemas = {
+  numeric: z.strictObject({
+    ...goalPatchBase,
+    unit: unitSchema.optional(),
+    startValue: z.number().optional(),
+    targetValue: z.number().optional(),
+    aggregation: aggregationSchema.optional(),
+  }),
+  milestone: z.strictObject(goalPatchBase),
+};
+
+export const entryInputSchema = z.strictObject({ date: localDateSchema.optional(), value: z.number(), note: noteSchema.optional() });
+export const entryPatchSchema = z.strictObject({
+  date: localDateSchema.optional(),
+  value: z.number().optional(),
+  note: noteSchema.nullable().optional(),
+});
+export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });
+export const importModeSchema = z.enum(['replace', 'merge']);
+
+// ---- Backup ----
+
+export const backupFileSchema = z
+  .object({
+    format: z.literal(BACKUP_FORMAT),
+    schemaVersion: z.literal(BACKUP_SCHEMA_VERSION),
+    exportedAt: isoTimestampSchema,
+    appVersion: z.string(),
+    data: z.object({ areas: z.array(areaSchema), goals: z.array(goalSchema), entries: z.array(entrySchema) }),
+  })
+  .superRefine(({ data }, ctx) => {
+    const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });
+    for (const table of ['areas', 'goals', 'entries'] as const) {
+      const seen = new Set<string>();
+      data[table].forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
+    }
+    const areaIds = new Set(data.areas.map((a) => a.id));
+    const kinds = new Map(data.goals.map((g) => [g.id, g.kind]));
+    data.goals.forEach((g, i) => areaIds.has(g.areaId) || issue('goals', i, `Unknown area "${g.areaId}"`));
+    data.entries.forEach((e, i) => kinds.get(e.goalId) === 'numeric' || issue('entries', i, `No numeric goal "${e.goalId}"`));
+  });

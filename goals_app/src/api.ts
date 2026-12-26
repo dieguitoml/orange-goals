@@ -1,0 +1,77 @@
+import type {
+  Area,
+  AreaInput,
+  AreaPatch,
+  AreaSummary,
+  BackupFile,
+  Dashboard,
+  EntryInput,
+  EntryPatch,
+  EntryRange,
+  Goal,
+  GoalFilter,
+  GoalInput,
+  GoalPatch,
+  GoalProgress,
+  ImportMode,
+  ImportResult,
+  LocalDate,
+  MilestoneGoal,
+  MilestoneInput,
+  MilestonePatch,
+  ProgressEntry,
+  TrendPoint,
+} from './core/types';
+
+export interface InitializeResult {
+  /** Areas created by this call: 6 on the very first start, 0 afterwards. */
+  seededAreas: number;
+}
+
+export interface StorageEstimate {
+  usage: number | null;
+  quota: number | null;
+  persisted: boolean | null;
+}
+
+/**
+ * The whole backend. Implemented by `backend` (IndexedDB) and `createMemoryBackend()` (mock).
+ * Every function rejects with a `DataError`. See docs/SERVICE_API.md.
+ */
+export interface GoalsBackend {
+  initializeApp(): Promise<InitializeResult>;
+  requestPersistentStorage(): Promise<boolean>;
+  getStorageEstimate(): Promise<StorageEstimate>;
+
+  listAreas(): Promise<Area[]>;
+  createArea(input: AreaInput): Promise<Area>;
+  updateArea(id: string, patch: AreaPatch): Promise<Area>;
+  deleteArea(id: string): Promise<void>;
+
+  listGoals(filter?: GoalFilter): Promise<Goal[]>;
+  getGoal(id: string): Promise<Goal>;
+  createGoal(input: GoalInput): Promise<Goal>;
+  updateGoal(id: string, patch: GoalPatch): Promise<Goal>;
+  archiveGoal(id: string): Promise<Goal>;
+  deleteGoal(id: string): Promise<void>;
+
+  logProgress(goalId: string, input: EntryInput): Promise<ProgressEntry>;
+  updateEntry(entryId: string, patch: EntryPatch): Promise<ProgressEntry>;
+  deleteEntry(entryId: string): Promise<void>;
+  listEntries(goalId: string, range?: EntryRange): Promise<ProgressEntry[]>;
+
+  addMilestone(goalId: string, input: MilestoneInput): Promise<MilestoneGoal>;
+  updateMilestone(goalId: string, milestoneId: string, patch: MilestonePatch): Promise<MilestoneGoal>;
+  toggleMilestone(goalId: string, milestoneId: string): Promise<MilestoneGoal>;
+  reorderMilestones(goalId: string, orderedIds: string[]): Promise<MilestoneGoal>;
+  removeMilestone(goalId: string, milestoneId: string): Promise<MilestoneGoal>;
+
+  getGoalProgress(goalId: string, date?: LocalDate): Promise<GoalProgress>;
+  getAreaSummary(areaId: string, date?: LocalDate): Promise<AreaSummary>;
+  getDashboard(date?: LocalDate): Promise<Dashboard>;
+  getGoalTrend(goalId: string): Promise<TrendPoint[]>;
+
+  exportData(): Promise<BackupFile>;
+  /** Accepts the parsed object or the file's JSON text. */
+  importData(file: unknown, options: { mode: ImportMode }): Promise<ImportResult>;
+}
