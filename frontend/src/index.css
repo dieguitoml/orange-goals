@@ -41,6 +41,15 @@
   --danger-soft: #f8e1df;
   --neutral-soft: #ecebe6;
   --tint-strength: 22%;
+  /* Streak plant */
+  --plant-pot: #e8ad8a;
+  --plant-pot-rim: #dc9a74;
+  --plant-soil: #8b6b52;
+  --plant-seed: #a07850;
+  --plant-leaf: #6f9a5c;
+  --plant-leaf-2: #93b97f;
+  --plant-petal: #ee9ab0;
+  --plant-center: #f2c14e;
 
   --nav-height: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -68,6 +77,14 @@
   --danger-soft: #3d1f1c;
   --neutral-soft: #2a2a26;
   --tint-strength: 18%;
+  --plant-pot: #b5795a;
+  --plant-pot-rim: #a66b4e;
+  --plant-soil: #4f3b2d;
+  --plant-seed: #c49a6c;
+  --plant-leaf: #93bf7f;
+  --plant-leaf-2: #6e9b5e;
+  --plant-petal: #e88aa4;
+  --plant-center: #f0c35c;
   color-scheme: dark;
 }
 
@@ -101,6 +118,11 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
 }
+@keyframes plant-grow {
+  from { opacity: 0.4; transform: scale(0.82); }
+  60% { transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
@@ -131,6 +153,8 @@
   /* Mandala chart: a finished action is a deeper shade of its focus area's tint. */
   .mandala-done { background-color: color-mix(in oklab, var(--area) 50%, var(--surface)); }
   /* Pastel card tint from an area's color: mixes it into the surface, so it works in dark mode too. */
+  /* The streak plant grows from the soil when its stage changes. */
+  .plant-grow { transform-origin: 40px 53px; animation: plant-grow 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .area-tint { background-color: color-mix(in oklab, var(--area) var(--tint-strength), var(--surface)); }
 }
 

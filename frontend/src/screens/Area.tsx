@@ -57,7 +57,7 @@ export function AreaScreen() {
           <EmptyState
             emoji={area.emoji}
             title={`Nothing in ${area.name} yet`}
-            message="Add a number to reach or a checklist of steps."
+            message="Add a number to reach, a checklist of steps, or a habit to keep."
             action={<Button onClick={() => newGoal(area.id)}>Add a goal</Button>}
           />
         </Card>

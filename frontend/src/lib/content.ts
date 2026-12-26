@@ -35,8 +35,8 @@ export const FORMAT_LABEL: Record<ContentFormat, string> = {
 /** Shown as topic chips when no card has a topic yet. */
 export const SEED_TOPICS = ['Fitness', 'Food', 'Lifestyle']
 
-/** Goals a card (or the default setting) may count toward: numeric goals that add up. */
-export const isLinkableGoal = (g: Goal) => g.kind === 'numeric' && g.aggregation === 'sum'
+/** Goals a card, plan or book (or a default setting) may count toward: numeric goals that add up, and habits. */
+export const isLinkableGoal = (g: Goal) => (g.kind === 'numeric' && g.aggregation === 'sum') || g.kind === 'habit'
 
 /** "Posted today" / "Posted yesterday" / "Posted 12 Oct". */
 export function postedLabel(d: LocalDate, ref: LocalDate = today()) {

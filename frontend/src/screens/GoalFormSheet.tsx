@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, X } from 'lucide-react'
-import type { Aggregation, Goal, GoalKind, GoalPatch } from '@backend'
+import type { Aggregation, Goal, GoalKind, GoalPatch, HabitFrequency } from '@backend'
 import { Sheet } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, Input, Textarea } from '@/components/ui/input'
@@ -46,6 +46,10 @@ export function GoalFormSheet({
   const [startValue, setStartValue] = useState(num ? String(num.startValue) : '')
   const [targetValue, setTargetValue] = useState(num ? String(num.targetValue) : '')
   const [aggregation, setAggregation] = useState<Aggregation>(num?.aggregation ?? 'sum')
+  const habit = goal?.kind === 'habit' ? goal : undefined
+  const [per, setPer] = useState<HabitFrequency['per']>(habit?.frequency.per ?? 'week')
+  const [times, setTimes] = useState(habit?.frequency.per === 'week' ? habit.frequency.times : 3)
+  const frequency: HabitFrequency = per === 'day' ? { per: 'day' } : { per: 'week', times }
   const [steps, setSteps] = useState<Step[]>([{ key: 0, title: '', dueDate: '' }])
   const [errors, setErrors] = useState<Errors>({})
 
@@ -73,7 +77,9 @@ export function GoalFormSheet({
         const created =
           kind === 'numeric'
             ? await create.mutateAsync({ ...base, kind, unit, startValue: sv ?? 0, targetValue: tv!, aggregation })
-            : await create.mutateAsync({
+            : kind === 'habit'
+              ? await create.mutateAsync({ ...base, kind, frequency })
+              : await create.mutateAsync({
                 ...base,
                 kind,
                 milestones: steps
@@ -85,6 +91,7 @@ export function GoalFormSheet({
       } else {
         const patch: GoalPatch = { areaId: effectiveArea, title, why: why.trim() ? why : null, startDate, deadline }
         if (goal.kind === 'numeric') Object.assign(patch, { unit, startValue: sv ?? 0, targetValue: tv!, aggregation })
+        if (goal.kind === 'habit') patch.frequency = frequency
         await update.mutateAsync({ id: goal.id, patch })
         onOpenChange(false)
       }
@@ -101,7 +108,7 @@ export function GoalFormSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? 'Edit goal' : 'New goal'}
-      description={editing ? undefined : 'Something to reach by the end of the year.'}
+      description={editing ? undefined : kind === 'habit' ? 'Something to keep doing, day after day.' : 'Something to reach by the end of the year.'}
       footer={
         <Button type="submit" form="goal-form" size="lg" className="w-full" disabled={busy}>
           {editing ? 'Save changes' : 'Create goal'}
@@ -138,14 +145,16 @@ export function GoalFormSheet({
         {!editing && (
           <SegmentedControl
             label="Kind of goal"
+            stacked
             value={kind}
             onChange={(k) => {
               setKind(k)
               setErrors({})
             }}
             options={[
-              { value: 'numeric', label: 'A number to reach' },
-              { value: 'milestone', label: 'A checklist of steps' },
+              { value: 'numeric', label: 'A number to reach', icon: <Emoji>🎯</Emoji> },
+              { value: 'milestone', label: 'Steps to tick', icon: <Emoji>✅</Emoji> },
+              { value: 'habit', label: 'A habit', icon: <Emoji>🌱</Emoji> },
             ]}
           />
         )}
@@ -155,7 +164,7 @@ export function GoalFormSheet({
             id="g-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={kind === 'numeric' ? 'Run 500 km' : 'Learn Spanish to B2'}
+            placeholder={kind === 'numeric' ? 'Run 500 km' : kind === 'habit' ? 'Gym 3×/week' : 'Learn Spanish to B2'}
             aria-invalid={!!errors.title}
             autoComplete="off"
           />
@@ -210,6 +219,45 @@ export function GoalFormSheet({
               <p className="-mt-2 text-[12.5px] text-muted">The target can be below the start, e.g. weight 72 → 65 kg.</p>
             )}
           </>
+        )}
+
+        {kind === 'habit' && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[13px] font-medium text-muted">How often?</legend>
+            <SegmentedControl<HabitFrequency['per']>
+              label="How often"
+              value={per}
+              onChange={setPer}
+              options={[
+                { value: 'day', label: 'Every day' },
+                { value: 'week', label: 'Times per week' },
+              ]}
+            />
+            {per === 'week' && (
+              <div role="radiogroup" aria-label="Times per week" className="flex gap-1.5">
+                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={times === n}
+                    aria-label={`${n} times per week`}
+                    onClick={() => setTimes(n)}
+                    className={cn(
+                      'tabular h-10 flex-1 rounded-full text-[14px] font-semibold transition active:scale-95',
+                      times === n ? 'bg-ink text-ink-foreground' : 'bg-surface-2 text-foreground/80 hover:text-foreground',
+                    )}
+                  >
+                    {n}×
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="text-[12.5px] leading-snug text-muted">
+              {per === 'day' ? 'Check in once a day. Your streak counts days in a row.' : `Check in ${times}× between Monday and Sunday. Your streak counts weeks in a row.`}
+            </p>
+            <FieldError>{errors.frequency ?? errors['frequency.times'] ?? errors['frequency.per']}</FieldError>
+          </fieldset>
         )}
 
         {kind === 'milestone' && !editing && (
@@ -284,7 +332,7 @@ export function GoalFormSheet({
   )
 }
 
-const KNOWN = new Set(['_form', 'areaId', 'title', 'why', 'startDate', 'deadline', 'unit', 'startValue', 'targetValue', 'aggregation'])
+const KNOWN = new Set(['_form', 'areaId', 'title', 'why', 'startDate', 'deadline', 'unit', 'startValue', 'targetValue', 'aggregation', 'frequency', 'frequency.times', 'frequency.per'])
 
 function AggOption({ active, onClick, title, text }: { active: boolean; onClick: () => void; title: string; text: string }) {
   return (

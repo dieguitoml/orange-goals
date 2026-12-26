@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Archive, ArchiveArrowUp, CalendarClock, Check, ChevronDown, ChevronUp, CircleCheck, Flag, Pencil, Plus, RotateCcw, Trash } from 'lucide-react'
 import { isDataError, toLocalDate, today, type Area, type Goal, type GoalProgress, type MilestoneGoal, type NumericGoal, type ProgressEntry } from '@backend'
@@ -9,7 +9,6 @@ import {
   useArchiveGoal,
   useDeleteEntry,
   useDeleteGoal,
-  useContentItem,
   useEntries,
   useGoal,
   useGoalProgress,
@@ -33,6 +32,8 @@ import { PaceChip } from '@/components/PaceChip'
 import { TrendChart } from '@/components/TrendChart'
 import { areaStyle } from '@/components/AreaBadge'
 import { ErrorState, LoadingState } from '@/components/States'
+import { EntrySourceLine } from '@/components/EntrySource'
+import { CheckInCalendar, CheckInList, HabitHero } from '@/components/habits/HabitDetail'
 import { GoalFormSheet } from './GoalFormSheet'
 import { currentLabel, pct, relativeDay, remainingLabel, shortDate, withUnit } from '@/lib/format'
 import { fieldErrors } from '@/lib/errors'
@@ -91,6 +92,21 @@ function GoalDetail({ goal, progress, area }: { goal: Goal; progress: GoalProgre
         </blockquote>
       )}
 
+      {goal.kind === 'habit' ? (
+        <>
+          <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+            <HabitHero goal={goal} progress={progress} area={area} />
+            <CheckInCalendar goal={goal} color={color} />
+          </div>
+          <div className="mt-4">
+            <TrendCard goal={goal} color={color} />
+          </div>
+          <div className="mt-8">
+            <CheckInList goal={goal} />
+          </div>
+        </>
+      ) : (
+      <>
       <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
         <section style={areaStyle(area)} className="area-tint flex items-center gap-5 rounded-[32px] p-5 [--tint-strength:30%] dark:[--tint-strength:18%]">
           <ProgressRing
@@ -133,6 +149,8 @@ function GoalDetail({ goal, progress, area }: { goal: Goal; progress: GoalProgre
       <div className="mt-8">
         {goal.kind === 'numeric' ? <EntriesList goal={goal} /> : <MilestoneList goal={goal} color={color} readOnly={archived} />}
       </div>
+      </>
+      )}
 
       <GoalActions goal={goal} progress={progress} />
 
@@ -284,20 +302,6 @@ function EntriesList({ goal }: { goal: NumericGoal }) {
         onConfirm={() => deleting && del.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
       />
     </section>
-  )
-}
-
-/** "from: ‹card title›" for entries written by a linked card. They're read-only here. */
-function EntrySourceLine({ source }: { source: NonNullable<ProgressEntry['source']> }) {
-  const card = useContentItem(source.type === 'content' ? source.id : undefined)
-  if (source.type !== 'content') return <div className="truncate text-[12.5px] font-medium text-muted">from a linked {source.type}</div>
-  if (card.isPending) return <div className="h-4 w-28 animate-shimmer rounded bg-surface-2" />
-  if (card.isError || !card.data)
-    return <div className="truncate text-[12.5px] font-medium text-muted">from a content card</div>
-  return (
-    <Link to={`/content?stage=${card.data.stage}&card=${card.data.id}`} className="block truncate text-[12.5px] font-medium text-primary hover:underline">
-      from: {card.data.title}
-    </Link>
   )
 }
 

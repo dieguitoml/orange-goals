@@ -70,7 +70,7 @@ function ContentSection() {
           label="Default goal for posts"
           htmlFor="s-content-goal"
           error={error}
-          hint="New content cards count toward this goal when posted. Only goals that add up can be picked."
+          hint="New content cards count toward this goal when posted. Pick a habit or a goal that adds up."
         >
           <GoalPicker
             id="s-content-goal"
