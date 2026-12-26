@@ -1,4 +1,4 @@
-import type { Aggregation, GoalStatus, LocalDate } from './domain';
+import type { Aggregation, GoalStatus, HabitFrequency, LocalDate } from './domain';
 
 export interface AreaInput {
   name: string;
@@ -38,7 +38,12 @@ export interface MilestoneGoalInput extends GoalInputBase {
   milestones?: MilestoneInput[];
 }
 
-export type GoalInput = NumericGoalInput | MilestoneGoalInput;
+export interface HabitGoalInput extends GoalInputBase {
+  kind: 'habit';
+  frequency: HabitFrequency;
+}
+
+export type GoalInput = NumericGoalInput | MilestoneGoalInput | HabitGoalInput;
 
 /** `kind` cannot change. The numeric fields are only accepted on numeric goals. `null` clears `why`. */
 export interface GoalPatch {
@@ -52,6 +57,8 @@ export interface GoalPatch {
   startValue?: number;
   targetValue?: number;
   aggregation?: Aggregation;
+  /** Habit goals only. */
+  frequency?: HabitFrequency;
 }
 
 export interface MilestonePatch {

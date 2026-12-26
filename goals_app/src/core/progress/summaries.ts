@@ -91,5 +91,6 @@ function activity({ goal, entries }: GoalRecord): ActivityItem[] {
       ...(note ? { note } : {}),
     }));
   }
+  if (goal.kind === 'habit') return entries.map(({ id, date, loggedAt }) => ({ ...source, type: 'checkIn', at: loggedAt, entryId: id, date }));
   return goal.milestones.flatMap(({ id, title, doneAt }): ActivityItem[] => (doneAt ? [{ ...source, type: 'milestone', at: doneAt, milestoneId: id, title }] : []));
 }

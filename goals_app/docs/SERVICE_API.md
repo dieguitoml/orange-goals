@@ -118,6 +118,32 @@ their progress.
 | `updateMandalaPillar(index, { title?, actions? })` | One outer block, `index` 0–7. `actions` lists all 8 as `{ title, done }`. |
 | `clearMandala()` | Deletes the chart. Cannot be undone. |
 
+## Habits
+
+A third goal kind: `createGoal({ kind: 'habit', areaId, title, frequency, … })` with `frequency` set to `{ per: 'day' }` or
+`{ per: 'week', times: 1–7 }`. Weeks run Monday to Sunday. `updateGoal` accepts `frequency`.
+
+| Function | |
+|---|---|
+| `checkIn(goalId, date?)` | Checks in for that day (default today, never in the future). `CONFLICT` if the day is already checked in. |
+| `undoCheckIn(goalId, date)` | `NOT_FOUND` if the day isn't checked in. `CONFLICT` if a linked card or plan checked it in: undo it there. |
+| `listEntries(goalId)` | Also works for habits: one entry per checked-in day. |
+
+`logProgress` on a habit → `VALIDATION`.
+
+**Progress:** for habits, `current` = periods met, `target` = periods in the window, `percent` = met / all periods
+(so habits fit into pace and averages like any other goal) and `projectedFinish` is never set. `progress.habit` adds what
+the habit card should **lead with**:
+
+- `adherencePercent`: met / elapsed periods (the current period counts only once it's met). `null` at the very start.
+- `streak` / `bestStreak`: consecutive met periods. An open current week doesn't break the streak until it ends.
+- `thisPeriod: { done, target }`: e.g. "2 of 3 this week" (`null` outside the start–deadline window).
+
+The visual reward (e.g. a plant that grows with the streak) is up to the UI.
+
+Habits can be **linked** like numeric goals that add up: a posted card (and later a ticked plan) checks in on its date.
+If that day is already checked in, no second check-in is written. Recent activity shows `{ type: 'checkIn', date }`.
+
 ## Content board
 
 Cards move **Idea → To record → To edit → Ready → Posted** (`ContentStage`: `idea`, `toRecord`, `toEdit`, `ready`, `posted`).

@@ -72,6 +72,11 @@ export interface GoalsBackend {
   deleteEntry(entryId: string): Promise<void>;
   listEntries(goalId: string, range?: EntryRange): Promise<ProgressEntry[]>;
 
+  /** Habit check-in for `date` (default today; never future). CONFLICT if that day is already checked in. */
+  checkIn(goalId: string, date?: LocalDate): Promise<ProgressEntry>;
+  /** NOT_FOUND if not checked in that day; CONFLICT if a linked card/plan did it (undo it there). */
+  undoCheckIn(goalId: string, date: LocalDate): Promise<void>;
+
   addMilestone(goalId: string, input: MilestoneInput): Promise<MilestoneGoal>;
   updateMilestone(goalId: string, milestoneId: string, patch: MilestonePatch): Promise<MilestoneGoal>;
   toggleMilestone(goalId: string, milestoneId: string): Promise<MilestoneGoal>;

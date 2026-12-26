@@ -13,6 +13,8 @@ export function createDemoData(): BackupData {
     { ...started, id: 'goal_run', areaId: 'area_health', title: 'Run 500 km', why: 'Feel strong and sleep better', kind: 'numeric', unit: 'km', startValue: 0, targetValue: 500, aggregation: 'sum' },
     { ...started, id: 'goal_save', areaId: 'area_money', title: 'Save €5k', why: 'A cushion for the move', kind: 'numeric', unit: '€', startValue: 0, targetValue: 5000, aggregation: 'latest' },
     { ...started, id: 'goal_posts', areaId: 'area_career', title: '100 Instagram posts', why: 'Build the fitness & lifestyle account', kind: 'numeric', unit: 'posts', startValue: 0, targetValue: 100, aggregation: 'sum' },
+    { ...started, id: 'goal_gym', areaId: 'area_health', title: 'Gym 3×/week', why: 'Strong for the camera and for me', kind: 'habit', frequency: { per: 'week', times: 3 } },
+    { ...started, id: 'goal_water', areaId: 'area_health', title: 'Drink 2.8 L of water', kind: 'habit', frequency: { per: 'day' } },
     { ...started, id: 'goal_read', areaId: 'area_fun', title: 'Read 24 books', kind: 'numeric', unit: 'books', startValue: 0, targetValue: 24, aggregation: 'sum' },
     {
       ...started,
@@ -52,6 +54,13 @@ export function createDemoData(): BackupData {
     ],
   };
 
+  // Monday-based weeks: every week's Mon, Wed, Fri up to yesterday, skipping weeks 10 and 11 back.
+  const weekday = (parseLocalDate(day(0)).getDay() + 6) % 7; // 0 = Monday
+  const gymDays = Array.from({ length: 16 }, (_, w) => w)
+    .filter((w) => w !== 10 && w !== 11)
+    .flatMap((w) => [0, 2, 4].map((d) => -weekday - 7 * w + d))
+    .filter((o) => o < 0 && o >= -110);
+
   // Posted cards get their +1 on goal_posts from reconcileSources() below.
   const card = (id: string, title: string, stage: ContentItem['stage'], order: number, extra: Partial<ContentItem> = {}): ContentItem => ({
     id: `content_${id}`, title, format: 'reel', stage, order, goalId: 'goal_posts', createdAt: at(-30), updatedAt: at(-1), ...extra,
@@ -84,6 +93,10 @@ export function createDemoData(): BackupData {
       ...log('goal_run', [[-110, 20], [-95, 25], [-80, 30], [-62, 25], [-45, 30], [-28, 28], [-12, 22], [-3, 10, 'Easy run in the park']]),
       ...log('goal_save', [[-100, 400], [-70, 950], [-40, 1500], [-10, 1900]]),
       ...log('goal_read', [[-90, 1], [-35, 1, 'Finally finished it']]),
+      // Gym: 3 sessions most weeks (Mon/Wed/Fri of each week), with two missed weeks long ago.
+      ...log('goal_gym', gymDays.map((offset): [number, number] => [offset, 1])),
+      // Water: most days, a current streak of 6 days (today not yet).
+      ...log('goal_water', [...Array.from({ length: 40 }, (_, i) => -46 + i).filter((o) => o % 9 !== 0 && o < -7), -6, -5, -4, -3, -2, -1].map((o): [number, number] => [o, 1])),
     ],
   });
 }
