@@ -52,3 +52,19 @@ describe('IndexedDB upgrade to v2', () => {
     expect(await b.listInbox()).toHaveLength(1);
   });
 });
+
+describe('IndexedDB upgrade to v3', () => {
+  it('opens a v2 database and adds the calendar tables', async () => {
+    const { default: Dexie } = await import('dexie');
+    const v2 = new Dexie('upgrade_v2');
+    v2.version(1).stores({ areas: 'id', goals: 'id, areaId', entries: 'id, goalId, [goalId+date]', meta: 'key' });
+    v2.version(2).stores({ content: 'id, stage, goalId', inbox: 'id, createdAt' });
+    await v2.table('inbox').put({ id: 'inbox_1', text: 'kept', createdAt: '2027-01-01T00:00:00.000Z' });
+    await v2.table('meta').put({ key: 'areasSeeded', value: true });
+    v2.close();
+
+    const b = createDexieBackend(new GoalsDB('upgrade_v2'));
+    expect((await b.listInbox()).map((i) => i.text)).toEqual(['kept']);
+    expect(await b.listPlans('2027-01-01', '2027-01-31')).toEqual([]);
+  });
+});

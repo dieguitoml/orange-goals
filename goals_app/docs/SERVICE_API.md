@@ -175,7 +175,53 @@ Only numeric goals with `aggregation: 'sum'` can be linked (otherwise `VALIDATIO
 | `inboxToContent(id, { format?, topic?, goalId?, … })` | Turns the thought into an Idea card and removes it from the inbox. The first line becomes the title, and longer text goes into `notes`. |
 | `deleteInboxItem(id)` | |
 
-More triage targets (plan, Today priority) arrive with the calendar.
+Also `inboxToPlan` / `inboxToPriority` (see Today).
+
+## Calendar
+
+A **plan** is something for a day: `{ title, date, time?, endTime?, type, note?, repeat?, goalId?, contentId? }`.
+- `type`: `gym` 💪, `date` 💛, `plan` 📌 (default), `content` 🎥 or `other`.
+- `time`/`endTime`: `HH:mm`.
+- `repeat: { weekdays: [1, 3, 5], until? }`: weekdays run 0 = Sunday … 6 = Saturday, starting from `date`. This is how
+  "Gym Mon/Wed/Fri 07:00" is set once.
+
+Repeating plans are one record, and occurrences are computed. Each occurrence can be **done** or **skipped**.
+
+| Function | |
+|---|---|
+| `listPlans(start, end)` | `PlanOccurrence[]` = `{ plan, date, done, skipped }`, sorted by date then time (untimed first). At most 400 days per call. |
+| `getPlan(id)` | |
+| `createPlan(input)` / `updatePlan(id, patch)` | `updatePlan` applies to the whole series, and `null` clears a field. |
+| `deletePlan(id)` | Deletes the series, its ticks and what they counted. |
+| `togglePlanDone(planId, date)` | Done ⇄ not done (never in the future). Ticking clears a skip. Returns the occurrence. |
+| `setPlanSkipped(planId, date, skipped)` | Skipping clears done. Future dates are allowed. |
+
+**Links:**
+- `goalId` (a habit, or a numeric goal that adds up): ticking an occurrence checks the habit in (or adds +1) on that
+  date, and unticking removes it. If the habit is already checked in that day, no second check-in is written. These
+  entries carry `source: { type: 'plan', id, date }` and are read-only.
+- `contentId` is a display link only: opening the plan opens the card.
+
+**Schedule changes:** ticks on future dates that drop out of the schedule are removed. Past ticks stay as history and
+still show in `listPlans` as done. Changing `goalId` moves the past check-ins to the new goal.
+
+Deleting a goal or card unlinks the plans that point to it.
+
+## Today
+
+| Function | |
+|---|---|
+| `getToday(date?)` | `{ date, plans, priorities, carryOver, contentToRecord, contentToEdit, milestonesDue, habitsDue, inboxCount }` |
+| `getPriorities(date)` | `{ date, slots: [p, p, p] }`. `slots` always has 3 entries, and `null` = empty. |
+| `setPriority(date, slot 0–2, text \| null)` | Sets, renames or clears a slot. |
+| `togglePriority(date, slot)` | Done ⇄ not done. |
+| `inboxToPlan(id, { date, time?, type? })` | Captured thought → plan (the first line becomes the title, the full text goes into the note). |
+| `inboxToPriority(id, date)` | Captured thought → first free slot. `CONFLICT` when all three are taken. |
+
+- `carryOver`: yesterday's priorities that weren't done and aren't already on today's list. Offer "carry over" with
+  `setPriority`.
+- `milestonesDue`: open milestones of active goals that are due today or overdue.
+- `habitsDue`: active habits whose current period isn't met yet (daily: not checked in today).
 
 ## Settings
 

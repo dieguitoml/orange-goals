@@ -3,7 +3,7 @@
  * book finished) owns exactly one entry on its linked goal. The entry id is derived from the
  * source, so syncing and rebuilding are idempotent. Pure: backends load, call, and save.
  */
-import type { BackupData, ContentItem, EntrySource, Goal, LocalDate, ProgressEntry } from '../types';
+import type { BackupData, ContentItem, EntrySource, Goal, LocalDate, Plan, PlanState, ProgressEntry } from '../types';
 import { nowIso, today } from '../utils/dates';
 import { DataError } from '../utils/errors';
 import { entrySchema } from '../validation';
@@ -44,6 +44,12 @@ export interface SourceWant {
 export const contentWant = (c: ContentItem): SourceWant | null =>
   c.stage === 'posted' && c.goalId && c.postedDate ? { goalId: c.goalId, date: c.postedDate } : null;
 
+/** A ticked occurrence of a linked plan counts on its date. */
+export const planWant = (plan: Plan, state: PlanState | undefined): SourceWant | null =>
+  plan.goalId && state?.doneAt ? { goalId: plan.goalId, date: state.date } : null;
+
+export const planSource = (state: { planId: string; date: LocalDate }): EntrySource => ({ type: 'plan', id: state.planId, date: state.date });
+
 /**
  * Brings a source's entry in line with what it wants. `current` is the stored entry with the
  * source's id (if any); `goalEntries` are the target goal's entries (needed for habits: at most one
@@ -76,25 +82,37 @@ export function reconcileSources(data: BackupData): BackupData {
   const linkable = new Set(data.goals.filter(isLinkable).map((g) => g.id));
   const previous = new Map(data.entries.filter((e) => e.source).map((e) => [e.id, e]));
   const content = (data.content ?? []).map(({ goalId, ...c }) => (goalId && linkable.has(goalId) ? { ...c, goalId } : c));
+  const contentIds = new Set(content.map((c) => c.id));
+  const plans = (data.plans ?? []).map(({ goalId, contentId, ...p }) => ({
+    ...p,
+    ...(goalId && linkable.has(goalId) ? { goalId } : {}),
+    ...(contentId && contentIds.has(contentId) ? { contentId } : {}),
+  }));
+  const planById = new Map(plans.map((p) => [p.id, p]));
+  const planStates = (data.planStates ?? []).filter((s) => planById.has(s.planId));
   const habits = new Set(data.goals.filter((g) => g.kind === 'habit').map((g) => g.id));
   const manual = data.entries.filter((e) => !e.source);
   const taken = new Set(manual.filter((e) => habits.has(e.goalId)).map((e) => `${e.goalId}|${e.date}`));
-  const regenerated = content.flatMap((c): ProgressEntry[] => {
-    const want = contentWant(c);
+  const make = (want: SourceWant | null, source: EntrySource, fallbackAt: string): ProgressEntry[] => {
     if (!want) return [];
     if (habits.has(want.goalId)) {
       const key = `${want.goalId}|${want.date}`;
       if (taken.has(key)) return [];
       taken.add(key);
     }
-    const source: EntrySource = { type: 'content', id: c.id };
     const id = sourcedEntryId(source);
-    return [{ id, goalId: want.goalId, date: want.date, value: 1, loggedAt: previous.get(id)?.loggedAt ?? c.updatedAt, source }];
-  });
+    return [{ id, goalId: want.goalId, date: want.date, value: 1, loggedAt: previous.get(id)?.loggedAt ?? fallbackAt, source }];
+  };
+  const regenerated = [
+    ...content.flatMap((c) => make(contentWant(c), { type: 'content', id: c.id }, c.updatedAt)),
+    ...planStates.flatMap((s) => make(planWant(planById.get(s.planId)!, s), planSource(s), s.doneAt ?? s.date)),
+  ];
   const { contentGoalId, ...settings } = data.settings ?? {};
   return {
     ...data,
     content,
+    plans,
+    planStates,
     entries: [...manual, ...regenerated],
     settings: contentGoalId && linkable.has(contentGoalId) ? { ...settings, contentGoalId } : settings,
   };

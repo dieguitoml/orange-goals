@@ -13,7 +13,7 @@ import { Emoji } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
 
 const EMPTY_HINT: Record<ContentStage, string> = {
-  idea: 'Tap “New idea”, or capture a thought on Overview.',
+  idea: 'Tap “New idea”, or capture a thought on Today.',
   toRecord: 'Nothing waiting for the camera.',
   toEdit: 'Nothing to edit right now.',
   ready: 'Nothing ready to post yet.',

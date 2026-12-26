@@ -85,6 +85,19 @@ export function createDemoData(): BackupData {
       { id: 'inbox_2', text: 'Ask Ana to film the deadlift form video', createdAt: at(0) },
     ],
     settings: { contentGoalId: 'goal_posts' },
+    plans: [
+      { id: 'plan_gym', title: 'Gym', date: day(-112), time: '07:00', endTime: '08:15', type: 'gym', note: 'Mon legs · Wed push · Fri pull', repeat: { weekdays: [1, 3, 5] }, goalId: 'goal_gym', createdAt: at(-112), updatedAt: at(-112) },
+      { id: 'plan_record', title: 'Record "What\'s in my gym bag"', date: day(0), time: '13:00', type: 'content', contentId: 'content_gymbag', createdAt: at(-1), updatedAt: at(-1) },
+      { id: 'plan_dinner', title: 'Dinner with Ana', date: day(0), time: '20:30', type: 'date', createdAt: at(-3), updatedAt: at(-3) },
+      { id: 'plan_mealprep', title: 'Meal prep', date: day(4 - ((parseLocalDate(day(0)).getDay() + 6) % 7) + 2), time: '11:00', type: 'plan', repeat: { weekdays: [0] }, createdAt: at(-20), updatedAt: at(-20) },
+      { id: 'plan_call', title: 'Call home', date: day(1), type: 'other', createdAt: at(-1), updatedAt: at(-1) },
+    ],
+    // Every gym session in the habit log was a ticked plan occurrence on a Mon/Wed/Fri.
+    planStates: gymDays.filter((o) => [1, 3, 5].includes(parseLocalDate(day(o)).getDay())).map((o) => ({ id: `plan_gym|${day(o)}`, planId: 'plan_gym', date: day(o), doneAt: at(o) })),
+    priorities: [
+      { date: day(-1), slots: [{ id: 'prio_y1', text: 'Edit the meal-prep reel' }, { id: 'prio_y2', text: 'Reply to the brand email', doneAt: at(-1) }, null] },
+      { date: day(0), slots: [{ id: 'prio_t1', text: 'Plan next week\'s content' }, null, null] },
+    ],
     mandala,
     areas: SEED_AREAS.map((a) => ({ ...a })),
     goals,
@@ -93,8 +106,7 @@ export function createDemoData(): BackupData {
       ...log('goal_run', [[-110, 20], [-95, 25], [-80, 30], [-62, 25], [-45, 30], [-28, 28], [-12, 22], [-3, 10, 'Easy run in the park']]),
       ...log('goal_save', [[-100, 400], [-70, 950], [-40, 1500], [-10, 1900]]),
       ...log('goal_read', [[-90, 1], [-35, 1, 'Finally finished it']]),
-      // Gym: 3 sessions most weeks (Mon/Wed/Fri of each week), with two missed weeks long ago.
-      ...log('goal_gym', gymDays.map((offset): [number, number] => [offset, 1])),
+      // Gym check-ins come from the ticked gym plan (rebuilt by reconcileSources).
       // Water: most days, a current streak of 6 days (today not yet).
       ...log('goal_water', [...Array.from({ length: 40 }, (_, i) => -46 + i).filter((o) => o % 9 !== 0 && o < -7), -6, -5, -4, -3, -2, -1].map((o): [number, number] => [o, 1])),
     ],

@@ -1,4 +1,5 @@
 import type { Area, Goal, IsoTimestamp, ProgressEntry } from './domain';
+import type { DailyPriorities, Plan, PlanState } from './calendar';
 import type { AppSettings, ContentItem, InboxItem } from './content';
 import type { Mandala } from './mandala';
 
@@ -15,6 +16,9 @@ export interface BackupData {
   content?: ContentItem[];
   inbox?: InboxItem[];
   settings?: AppSettings;
+  plans?: Plan[];
+  planStates?: PlanState[];
+  priorities?: DailyPriorities[];
 }
 
 export interface BackupFile {
@@ -41,4 +45,7 @@ export interface ImportResult {
   mandala: ImportCounts;
   content: ImportCounts;
   inbox: ImportCounts;
+  plans: ImportCounts;
+  planStates: ImportCounts;
+  priorities: ImportCounts;
 }
