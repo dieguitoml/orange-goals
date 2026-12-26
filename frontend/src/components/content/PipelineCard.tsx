@@ -13,11 +13,11 @@ export function PipelineCard({ counts }: { counts: Record<ContentStage, number> 
       <SectionTitle
         action={
           <Link to="/content" className="flex items-center gap-0.5 text-[13px] font-semibold text-muted hover:text-foreground">
-            Board <ChevronRight className="size-4" />
+            Tablero <ChevronRight className="size-4" />
           </Link>
         }
       >
-        Content pipeline
+        Tu contenido
       </SectionTitle>
       <div className="grid grid-cols-5 gap-2 sm:gap-3">
         {CONTENT_STAGES.map((s) => (

@@ -13,11 +13,11 @@ import { Emoji } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
 
 const EMPTY_HINT: Record<ContentStage, string> = {
-  idea: 'Tap “New idea”, or capture a thought on Today.',
-  toRecord: 'Nothing waiting for the camera.',
-  toEdit: 'Nothing to edit right now.',
-  ready: 'Nothing ready to post yet.',
-  posted: 'Your posted content lands here.',
+  idea: 'Toca «Nueva idea» o apunta algo desde Hoy.',
+  toRecord: 'Nada esperando a la cámara.',
+  toEdit: 'Nada que editar por ahora.',
+  ready: 'Aún no hay nada listo para publicar.',
+  posted: 'Aquí irá lo que publiques.',
 }
 
 const isStage = (s: string | null): s is ContentStage => !!s && (CONTENT_STAGES as readonly string[]).includes(s)
@@ -59,7 +59,7 @@ export function ContentScreen() {
   useEffect(() => {
     // Wait for a refetch: cached data may predate a card made elsewhere (e.g. from the inbox).
     if (cardId && content.data && !content.isFetching && !openItem) {
-      toast.error('That card no longer exists.')
+      toast.error('Esa tarjeta ya no existe.')
       setParam({ card: null })
     }
   }, [cardId, content.data, content.isFetching, openItem])
@@ -81,7 +81,7 @@ export function ContentScreen() {
           />
         </li>
       ))}
-      {columns[s].length === 0 && <li className="rounded-[22px] border border-dashed border-border px-4 py-6 text-center text-[13px] text-muted">{EMPTY_HINT[s]}</li>}
+      {columns[s].length === 0 && <li className="rounded-3xl px-4 py-8 text-center text-[13px] text-muted">{EMPTY_HINT[s]}</li>}
     </ul>
   )
 
@@ -89,23 +89,23 @@ export function ContentScreen() {
     <div className="animate-fade-up">
       <PageHeader
         eyebrow="Instagram"
-        title="Content"
-        subtitle={`${columns.idea.length} idea${columns.idea.length === 1 ? '' : 's'} · ${columns.toRecord.length} to record · ${columns.toEdit.length} to edit · ${columns.ready.length} ready`}
+        title="Contenido"
+        subtitle={`${columns.idea.length} ${columns.idea.length === 1 ? 'idea' : 'ideas'} · ${columns.toRecord.length} por grabar · ${columns.toEdit.length} por editar · ${columns.ready.length} ${columns.ready.length === 1 ? 'lista' : 'listas'}`}
       />
 
       {total === 0 ? (
-        <div className="rounded-[var(--radius-card)] border border-border/60 bg-surface">
+        <div className="rounded-[var(--radius-card)] bg-surface shadow-card">
           <EmptyState
             emoji="🎥"
-            title="No content yet"
-            message="Add your first idea. Move it along as you record, edit and post it."
+            title="Aún no hay contenido"
+            message="Añade tu primera idea y ve moviéndola mientras la grabas, la editas y la publicas."
           />
         </div>
       ) : (
         <>
           {/* Phone + tablet: one column at a time with a stage switcher. */}
           <div className="lg:hidden">
-            <div role="tablist" aria-label="Stage" className="mb-4 grid grid-cols-5 gap-1 rounded-[20px] bg-surface-2 p-1">
+            <div role="tablist" aria-label="Etapa" className="mb-4 grid grid-cols-5 gap-1 rounded-[20px] bg-surface-2 p-1">
               {CONTENT_STAGES.map((s) => {
                 const active = s === stage
                 return (
@@ -118,7 +118,7 @@ export function ContentScreen() {
                     onClick={() => setParam({ stage: s })}
                     className={cn(
                       'flex min-h-13 min-w-0 flex-col items-center justify-center rounded-2xl px-0.5 transition-all',
-                      active ? 'bg-surface text-foreground shadow-sm' : 'text-muted hover:text-foreground',
+                      active ? 'bg-surface text-foreground shadow-[0_2px_8px_-4px_rgba(120,40,80,0.25)]' : 'text-muted hover:text-foreground',
                     )}
                   >
                     <span className="w-full truncate text-center text-[11.5px] font-semibold">{STAGE_META[s].short}</span>
@@ -143,7 +143,7 @@ export function ContentScreen() {
               >
                 <header className="flex items-center gap-1.5 px-1.5 pb-2.5 pt-1">
                   <Emoji className="text-[15px]">{STAGE_META[s].emoji}</Emoji>
-                  <h2 className="text-[14px] font-semibold tracking-tight">{STAGE_META[s].label}</h2>
+                  <h2 className="font-display text-[15px] font-medium tracking-tight">{STAGE_META[s].label}</h2>
                   <span className="tabular ml-auto rounded-full bg-surface px-2 py-0.5 text-[12px] font-semibold text-muted">{columns[s].length}</span>
                 </header>
                 {column(s)}

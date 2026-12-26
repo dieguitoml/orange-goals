@@ -63,7 +63,7 @@ function EditorSheet({
       description={description}
       footer={
         <Button size="lg" className="w-full" onClick={() => change(false)}>
-          Done
+          Hecho
         </Button>
       }
     >
@@ -80,31 +80,31 @@ function CenterSheet({ chart, onDelete, ...sheet }: Props & { onDelete?: () => v
     update.mutate(patch, { onError }),
   )
   return (
-    <EditorSheet {...sheet} save={save} title="Goal and focus areas" description="What do you want most, and which 8 things will get you there?">
-      <Field label="Main goal" htmlFor="mandala-goal">
+    <EditorSheet {...sheet} save={save} title="Meta y áreas clave" description="¿Qué es lo que más quieres y qué 8 cosas te llevarán hasta ahí?">
+      <Field label="Meta principal" htmlFor="mandala-goal">
         <Input
           id="mandala-goal"
           value={draft.goal}
           maxLength={120}
           enterKeyHint="next"
           autoComplete="off"
-          placeholder="Run my first marathon"
+          placeholder="Correr mi primer maratón"
           onChange={(e) => setDraft({ ...draft, goal: e.target.value })}
         />
       </Field>
       <fieldset>
-        <legend className="mb-2 text-[13px] font-medium text-muted">Focus areas</legend>
+        <legend className="mb-2 text-[13px] font-medium text-muted">Áreas clave</legend>
         <ol className="grid gap-2 sm:grid-cols-2">
           {INDEXES.map((i) => (
             <li key={i} style={pillarStyle(i)} className="flex items-center gap-2.5">
               <span aria-hidden className="size-3.5 shrink-0 rounded-[4px] bg-[var(--area)]" />
               <Input
-                aria-label={`Focus area ${i + 1}`}
+                aria-label={`Área clave ${i + 1}`}
                 value={draft.pillarTitles[i]}
                 maxLength={120}
                 enterKeyHint="next"
                 autoComplete="off"
-                placeholder={['Fitness', 'Sleep', 'Food'][i] ?? `Focus area ${i + 1}`}
+                placeholder={['Entreno', 'Descanso', 'Comida'][i] ?? `Área clave ${i + 1}`}
                 onChange={(e) => setDraft({ ...draft, pillarTitles: draft.pillarTitles.map((t, j) => (j === i ? e.target.value : t)) })}
               />
             </li>
@@ -113,7 +113,7 @@ function CenterSheet({ chart, onDelete, ...sheet }: Props & { onDelete?: () => v
       </fieldset>
       {onDelete && (
         <Button variant="danger" size="sm" className="self-start" onClick={onDelete}>
-          <Trash className="size-4" /> Delete chart
+          <Trash className="size-4" /> Borrar mandala
         </Button>
       )}
     </EditorSheet>
@@ -128,8 +128,8 @@ function PillarSheet({ chart, index, ...sheet }: Props & { index: number }) {
     actions: draft.actions.map((a, j) => (j === i ? { ...a, ...change } : a)),
   })
   return (
-    <EditorSheet {...sheet} save={save} title={pillarName(chart, index)} description="Up to 8 small actions. Tick them off as you go.">
-      <Field label="Focus area" htmlFor="mandala-pillar">
+    <EditorSheet {...sheet} save={save} title={pillarName(chart, index)} description="Hasta 8 pequeñas acciones. Márcalas según las vayas haciendo.">
+      <Field label="Área clave" htmlFor="mandala-pillar">
         <Input
           id="mandala-pillar"
           value={draft.title}
@@ -140,7 +140,7 @@ function PillarSheet({ chart, index, ...sheet }: Props & { index: number }) {
         />
       </Field>
       <fieldset style={pillarStyle(index)}>
-        <legend className="mb-2 text-[13px] font-medium text-muted">Actions</legend>
+        <legend className="mb-2 text-[13px] font-medium text-muted">Acciones</legend>
         <ol className="flex flex-col gap-2">
           {draft.actions.map((action, i) => {
             const empty = !action.title.trim()
@@ -151,7 +151,7 @@ function PillarSheet({ chart, index, ...sheet }: Props & { index: number }) {
                   type="button"
                   role="checkbox"
                   aria-checked={done}
-                  aria-label={action.title.trim() || `Action ${i + 1}`}
+                  aria-label={action.title.trim() || `Acción ${i + 1}`}
                   disabled={empty}
                   onClick={() => {
                     const next = withAction(i, { done: !done })
@@ -165,12 +165,12 @@ function PillarSheet({ chart, index, ...sheet }: Props & { index: number }) {
                   </span>
                 </button>
                 <Input
-                  aria-label={`Action ${i + 1}`}
+                  aria-label={`Acción ${i + 1}`}
                   value={action.title}
                   maxLength={120}
                   enterKeyHint={i === draft.actions.length - 1 ? 'done' : 'next'}
                   autoComplete="off"
-                  placeholder={`Action ${i + 1}`}
+                  placeholder={`Acción ${i + 1}`}
                   className={cn(done && 'text-muted line-through')}
                   // Emptying an action also unticks it, so that a new one does not start as done.
                   onChange={(e) => setDraft(withAction(i, { title: e.target.value, ...(e.target.value.trim() ? {} : { done: false }) }))}

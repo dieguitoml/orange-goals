@@ -19,12 +19,13 @@ import { STAGE_META } from '@/lib/content'
 import { dueLabel } from '@/lib/format'
 import { Emoji } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
+import { DemoBanner } from '@/components/demo/DemoData'
 
-const headerDate = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+const headerDate = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 
 function greeting() {
   const h = new Date().getHours()
-  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+  return h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches'
 }
 
 /** The home screen: what today holds. `?new=1` opens a new plan for today (the floating button sets it). */
@@ -48,24 +49,26 @@ function TodayView({ t }: { t: Today }) {
 
   return (
     <div className="animate-fade-up">
-      <PageHeader eyebrow={headerDate.format(parseLocalDate(t.date))} title={greeting()} />
+      <PageHeader eyebrow={<span className="first-letter:uppercase">{headerDate.format(parseLocalDate(t.date))}</span>} title={greeting()} />
+
+      <DemoBanner />
 
       <CaptureBar inboxCount={t.inboxCount} />
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:gap-5">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-6">
         <section>
           <SectionTitle
             action={
               <Link to="/calendar" className="flex items-center gap-0.5 text-[13px] font-semibold text-muted hover:text-foreground">
-                Calendar <ChevronRight className="size-4" />
+                Calendario <ChevronRight className="size-4" />
               </Link>
             }
           >
-            Plans{t.plans.length > 0 && <span className="tabular ml-2 text-[13px] font-medium text-muted">{doneCount}/{t.plans.length}</span>}
+            Planes{t.plans.length > 0 && <span className="tabular ml-2 text-[13px] font-medium text-muted">{doneCount}/{t.plans.length}</span>}
           </SectionTitle>
           <Card className="p-2">
             {t.plans.length === 0 ? (
-              <p className="px-3 py-5 text-center text-sm text-muted">Nothing planned today. Tap “New plan” to add something.</p>
+              <p className="px-3 py-6 text-center text-sm text-muted">Hoy no tienes nada planeado. Toca «Nuevo plan» para añadir algo.</p>
             ) : (
               <ul>
                 {t.plans.map((o) => (
@@ -83,17 +86,17 @@ function TodayView({ t }: { t: Today }) {
         </section>
 
         <section>
-          <SectionTitle>Top 3 priorities</SectionTitle>
+          <SectionTitle>Tus 3 prioridades</SectionTitle>
           <Card className="p-3">
             <Priorities date={t.date} slots={t.priorities} carryOver={t.carryOver} />
           </Card>
         </section>
 
         <section>
-          <SectionTitle>Habits due</SectionTitle>
+          <SectionTitle>Hábitos de hoy</SectionTitle>
           <Card className="p-2">
             {t.habitsDue.length === 0 ? (
-              <p className="px-3 py-5 text-center text-sm text-muted">All habits are met for now. 🌿</p>
+              <p className="px-3 py-5 text-center text-sm text-muted">Todos tus hábitos están al día. 🌷</p>
             ) : (
               <ul>
                 {t.habitsDue.map(({ goal, progress }) =>
@@ -109,7 +112,7 @@ function TodayView({ t }: { t: Today }) {
                             {progress.habit && <StreakText habit={progress.habit} hideBest />}
                             {goal.frequency.per === 'week' && progress.habit?.thisPeriod && (
                               <span className="tabular truncate">
-                                · {progress.habit.thisPeriod.done}/{progress.habit.thisPeriod.target} this week
+                                · {progress.habit.thisPeriod.done}/{progress.habit.thisPeriod.target} esta semana
                               </span>
                             )}
                           </span>
@@ -128,15 +131,15 @@ function TodayView({ t }: { t: Today }) {
           <SectionTitle
             action={
               <Link to="/content" className="flex items-center gap-0.5 text-[13px] font-semibold text-muted hover:text-foreground">
-                Board <ChevronRight className="size-4" />
+                Tablero <ChevronRight className="size-4" />
               </Link>
             }
           >
-            Content to record / edit
+            Contenido por grabar / editar
           </SectionTitle>
           <Card className="p-2">
             {content.length === 0 ? (
-              <p className="px-3 py-5 text-center text-sm text-muted">Nothing waiting for the camera or the edit. 🎬</p>
+              <p className="px-3 py-5 text-center text-sm text-muted">Nada esperando a la cámara ni a la edición. 🎬</p>
             ) : (
               <ul>
                 {content.map((c) => (
@@ -149,7 +152,7 @@ function TodayView({ t }: { t: Today }) {
 
         {t.milestonesDue.length > 0 && (
           <section className="lg:col-span-2">
-            <SectionTitle>Milestones due</SectionTitle>
+            <SectionTitle>Pasos con fecha</SectionTitle>
             <Card className="p-2">
               <ul>
                 {t.milestonesDue.map((u) => (

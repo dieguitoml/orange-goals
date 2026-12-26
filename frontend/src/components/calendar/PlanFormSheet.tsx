@@ -46,8 +46,8 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
   async function submit(e: FormEvent) {
     e.preventDefault()
     const local: Record<string, string> = {}
-    if (repeats && weekdays.length === 0) local['repeat.weekdays'] = 'Pick at least one day'
-    if (endTime && !time) local.time = 'Add a start time too'
+    if (repeats && weekdays.length === 0) local['repeat.weekdays'] = 'Elige al menos un día'
+    if (endTime && !time) local.time = 'Añade también la hora de inicio'
     if (Object.keys(local).length) return setErrors(local)
     setErrors({})
     const repeat: PlanRepeat | undefined = repeats ? { weekdays: [...weekdays].sort(), ...(until ? { until } : {}) } : undefined
@@ -67,7 +67,7 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
             contentId: contentId || null,
           },
         })
-        toast.success('Plan saved')
+        toast.success('Plan guardado')
       } else {
         await create.mutateAsync({
           title,
@@ -80,7 +80,7 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
           ...(goalId ? { goalId } : {}),
           ...(contentId ? { contentId } : {}),
         })
-        toast.success(`${PLAN_META[type].emoji} Plan added`)
+        toast.success(`${PLAN_META[type].emoji} Plan añadido`)
       }
       onClose()
     } catch (err) {
@@ -97,23 +97,23 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title={editing ? 'Edit plan' : 'New plan'}
-      description={editing && plan.repeat ? 'Changes apply to the whole series.' : editing ? undefined : 'Gym, a date, a plan: something for a day.'}
+      title={editing ? 'Editar plan' : 'Nuevo plan'}
+      description={editing && plan.repeat ? 'Los cambios se aplican a toda la serie.' : editing ? undefined : 'Gimnasio, una cita, un plan: algo para un día.'}
       footer={
         <Button type="submit" form="plan-form" size="lg" className="w-full" disabled={busy || !title.trim()}>
-          {editing ? (plan.repeat ? 'Save the whole series' : 'Save changes') : 'Add plan'}
+          {editing ? (plan.repeat ? 'Guardar toda la serie' : 'Guardar cambios') : 'Añadir plan'}
         </Button>
       }
     >
       <form id="plan-form" onSubmit={submit} className="flex flex-col gap-5 pt-2" noValidate>
-        <Field label="Title" htmlFor="p-title" error={errors.title}>
-          <Input id="p-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Gym" aria-invalid={!!errors.title} autoComplete="off" autoFocus={!editing} />
+        <Field label="Título" htmlFor="p-title" error={errors.title}>
+          <Input id="p-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Gimnasio" aria-invalid={!!errors.title} autoComplete="off" autoFocus={!editing} />
         </Field>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-muted">Type</span>
+          <span className="text-[13px] font-medium text-muted">Tipo</span>
           <SegmentedControl<PlanType>
-            label="Type"
+            label="Tipo"
             stacked
             value={type}
             onChange={setType}
@@ -122,22 +122,22 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
           <FieldError>{errors.type}</FieldError>
         </div>
 
-        <Field label={repeats ? 'First day' : 'Date'} htmlFor="p-date" error={errors.date}>
+        <Field label={repeats ? 'Primer día' : 'Fecha'} htmlFor="p-date" error={errors.date}>
           <Input id="p-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-invalid={!!errors.date} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Time (optional)" htmlFor="p-time" error={errors.time}>
+          <Field label="Hora (opcional)" htmlFor="p-time" error={errors.time}>
             <Input id="p-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-invalid={!!errors.time} className="min-w-0" />
           </Field>
-          <Field label="Ends (optional)" htmlFor="p-end" error={errors.endTime}>
+          <Field label="Termina (opcional)" htmlFor="p-end" error={errors.endTime}>
             <Input id="p-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} aria-invalid={!!errors.endTime} className="min-w-0" />
           </Field>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-3.5">
+        <div className="rounded-2xl bg-surface p-4">
           <label className="flex cursor-pointer items-center gap-3">
             <Repeat className="size-4 text-muted" aria-hidden />
-            <span className="flex-1 text-[15px] font-medium">Repeat weekly</span>
+            <span className="flex-1 text-[15px] font-medium">Repetir cada semana</span>
             <input type="checkbox" className="peer sr-only" checked={repeats} onChange={(e) => setRepeats(e.target.checked)} />
             <span
               aria-hidden
@@ -148,7 +148,7 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
           </label>
           {repeats && (
             <div className="mt-3 space-y-3">
-              <div role="group" aria-label="Repeat on" className="flex gap-1.5">
+              <div role="group" aria-label="Repetir los" className="flex gap-1.5">
                 {WEEKDAY_CHIPS.map((c) => {
                   const on = weekdays.includes(c.value)
                   return (
@@ -169,12 +169,12 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
                 })}
               </div>
               <FieldError>{errors['repeat.weekdays'] ?? errors.repeat}</FieldError>
-              <Field label="Until (optional)" htmlFor="p-until" error={errors['repeat.until']}>
+              <Field label="Hasta (opcional)" htmlFor="p-until" error={errors['repeat.until']}>
                 <div className="flex gap-2">
                   <Input id="p-until" type="date" min={date} value={until} onChange={(e) => setUntil(e.target.value)} className="flex-1" />
                   {until && (
                     <Button type="button" variant="ghost" onClick={() => setUntil('')}>
-                      Clear
+                      Quitar
                     </Button>
                   )}
                 </div>
@@ -183,24 +183,24 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
           )}
         </div>
 
-        <Field label="Note" htmlFor="p-note" error={errors.note}>
-          <Textarea id="p-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Mon legs · Wed push · Fri pull" />
+        <Field label="Nota" htmlFor="p-note" error={errors.note}>
+          <Textarea id="p-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Lun pierna · Mié empuje · Vie tirón" />
         </Field>
 
-        <Field label="Counts toward" htmlFor="p-goal" error={errors.goalId} hint="Ticking it checks a habit in, or adds +1.">
+        <Field label="Cuenta para" htmlFor="p-goal" error={errors.goalId} hint="Al marcarlo cuenta para un hábito o suma +1.">
           <GoalPicker id="p-goal" value={goalId} onChange={setGoalId} invalid={!!errors.goalId} />
         </Field>
 
-        <Field label="Content card" htmlFor="p-content" error={errors.contentId} hint="Opening the plan on Today opens this card.">
+        <Field label="Tarjeta de contenido" htmlFor="p-content" error={errors.contentId} hint="Al abrir el plan desde Hoy se abre esta tarjeta.">
           <div className="relative">
             <select
               id="p-content"
               value={contentId}
               onChange={(e) => setContentId(e.target.value)}
               aria-invalid={!!errors.contentId}
-              className="h-12 w-full appearance-none rounded-2xl border border-border bg-surface pl-4 pr-10 text-base text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+              className="h-12 w-full appearance-none rounded-2xl border border-transparent bg-surface pl-4 pr-10 text-base text-foreground outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
             >
-              <option value="">No card</option>
+              <option value="">Sin tarjeta</option>
               {cards.map((c) => (
                 <option key={c.id} value={c.id}>
                   {STAGE_META[c.stage].emoji} {c.title}
@@ -215,20 +215,20 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
       </form>
 
       {plan && (
-        <div className="mt-6 border-t border-border/70 pt-5">
+        <div className="mt-8 pb-2">
           <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-            <Trash className="size-4" /> {plan.repeat ? 'Delete series' : 'Delete plan'}
+            <Trash className="size-4" /> {plan.repeat ? 'Borrar la serie' : 'Borrar plan'}
           </Button>
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            title={plan.repeat ? 'Delete this repeating plan?' : 'Delete this plan?'}
+            title={plan.repeat ? '¿Borrar este plan que se repite?' : '¿Borrar este plan?'}
             description={
               plan.repeat
-                ? `Every “${plan.title}” occurrence goes, with its ticks${plan.goalId ? ' and the check-ins they counted' : ''}.`
-                : `“${plan.title}” will be removed${plan.goalId ? ', with what it counted toward its goal' : ''}.`
+                ? `Se borran todos los «${plan.title}», con sus marcas${plan.goalId ? ' y los registros que contaron' : ''}.`
+                : `Se borrará «${plan.title}»${plan.goalId ? ', con lo que sumó a su meta' : ''}.`
             }
-            confirmLabel="Delete"
+            confirmLabel="Borrar"
             destructive
             busy={del.isPending}
             onConfirm={() => {

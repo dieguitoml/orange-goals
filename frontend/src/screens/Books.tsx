@@ -12,9 +12,9 @@ import { useGoalTitles } from '@/components/calendar/hooks'
 import { Emoji } from '@/lib/emoji'
 
 const EMPTY: Record<BookStatus, string> = {
-  reading: 'Nothing on the nightstand. Start one from Want to read.',
-  want: 'Add the books you want to get to.',
-  finished: 'Finished books land here.',
+  reading: 'Nada en la mesita de noche. Empieza uno de Quiero leer.',
+  want: 'Apunta aquí los libros que te apetece leer.',
+  finished: 'Aquí irán los libros que termines.',
 }
 
 /** The bookshelf. URL params: `book` (open a book), `new=1` (new book; the floating button sets it). */
@@ -43,7 +43,7 @@ export function BooksScreen() {
 
   useEffect(() => {
     if (bookId && books.data && !books.isFetching && !open) {
-      toast.error('That book no longer exists.')
+      toast.error('Ese libro ya no existe.')
       set('book', null)
     }
   }, [bookId, books.data, books.isFetching, open])
@@ -56,16 +56,16 @@ export function BooksScreen() {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        eyebrow="Bookshelf"
-        title="Books"
-        subtitle={`${shelves.reading.length} reading · ${shelves.want.length} to read · ${thisYear} finished in ${year}`}
+        eyebrow="Tu estantería"
+        title="Libros"
+        subtitle={`${shelves.reading.length} leyendo · ${shelves.want.length} por leer · ${thisYear} ${thisYear === 1 ? 'terminado' : 'terminados'} en ${year}`}
       />
       {books.data.length === 0 ? (
-        <div className="rounded-[var(--radius-card)] border border-border/60 bg-surface">
-          <EmptyState emoji="📚" title="Your shelf is empty" message="Add a book you’re reading or want to read. Finishing one counts toward your reading goal." />
+        <div className="rounded-[var(--radius-card)] bg-surface shadow-card">
+          <EmptyState emoji="📚" title="Tu estantería está vacía" message="Añade un libro que estés leyendo o que quieras leer. Cada uno que termines cuenta para tu meta de lectura." />
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {SHELVES.map((s) => (
             <section key={s} aria-label={STATUS_META[s].label}>
               <SectionTitle>
@@ -76,9 +76,9 @@ export function BooksScreen() {
                 </span>
               </SectionTitle>
               {shelves[s].length === 0 ? (
-                <p className="rounded-[22px] border border-dashed border-border px-4 py-5 text-center text-[13px] text-muted">{EMPTY[s]}</p>
+                <p className="rounded-3xl bg-surface-2/60 px-4 py-6 text-center text-[13px] text-muted">{EMPTY[s]}</p>
               ) : (
-                <ul className="grid gap-2.5 lg:grid-cols-2 lg:gap-3">
+                <ul className="grid gap-3 lg:grid-cols-2">
                   {shelves[s].map((b) => (
                     <li key={b.id}>
                       <BookCard book={b} goalTitle={b.goalId ? goalTitles.get(b.goalId) : undefined} onOpen={() => set('book', b.id)} />

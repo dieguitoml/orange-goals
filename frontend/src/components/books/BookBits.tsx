@@ -9,9 +9,9 @@ import { fieldErrors } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
 export const STATUS_META: Record<BookStatus, { label: string; emoji: string; tint: string }> = {
-  reading: { label: 'Reading', emoji: '📖', tint: '#4F7CAC' },
-  want: { label: 'Want to read', emoji: '🔖', tint: '#E0A526' },
-  finished: { label: 'Finished', emoji: '✅', tint: '#4C9F70' },
+  reading: { label: 'Leyendo', emoji: '📖', tint: '#D9779B' },
+  want: { label: 'Quiero leer', emoji: '🔖', tint: '#A57BC8' },
+  finished: { label: 'Terminado', emoji: '🌸', tint: '#E8946A' },
 }
 /** Shelf order. */
 export const SHELVES: BookStatus[] = ['reading', 'want', 'finished']
@@ -21,21 +21,21 @@ export function Stars({ value, onChange, size = 16, className }: { value?: numbe
   const v = value ?? 0
   if (!onChange)
     return (
-      <span className={cn('inline-flex gap-0.5', className)} role="img" aria-label={value ? `${value} of 5 stars` : 'Not rated'}>
+      <span className={cn('inline-flex gap-0.5', className)} role="img" aria-label={value ? `${value} de 5 estrellas` : 'Sin valorar'}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Star key={n} style={{ width: size, height: size }} className={n <= v ? 'fill-warn text-warn' : 'text-muted/40'} aria-hidden />
         ))}
       </span>
     )
   return (
-    <span className={cn('inline-flex gap-1', className)} role="radiogroup" aria-label="Rating">
+    <span className={cn('inline-flex gap-1', className)} role="radiogroup" aria-label="Valoración">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
           type="button"
           role="radio"
           aria-checked={v === n}
-          aria-label={`${n} star${n === 1 ? '' : 's'}${v === n ? ' (tap to clear)' : ''}`}
+          aria-label={`${n} estrella${n === 1 ? '' : 's'}${v === n ? ' (toca para quitarla)' : ''}`}
           onClick={() => onChange(v === n ? null : n)}
           className="grid size-10 place-items-center rounded-full transition active:scale-90 hover:bg-surface-2"
         >
@@ -62,7 +62,7 @@ export function FinishDialog({ book, goalTitle, open, onOpenChange }: { book: Bo
       {
         onSuccess: (b) => {
           onOpenChange(false)
-          toast.success(b.goalId && goalTitle ? `Finished 🎉 +1 → ${goalTitle}` : 'Finished 🎉')
+          toast.success(b.goalId && goalTitle ? `¡Terminado! 🎉 +1 → ${goalTitle}` : '¡Terminado! 🎉')
         },
         onError: (e) => {
           const fe = fieldErrors(e)
@@ -76,15 +76,15 @@ export function FinishDialog({ book, goalTitle, open, onOpenChange }: { book: Bo
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Finished “${book.title}”?`}
-      description={goalTitle && book.goalId ? `It adds +1 to “${goalTitle}”.` : undefined}
-      confirmLabel="Finished ✓"
+      title={`¿Has terminado «${book.title}»?`}
+      description={goalTitle && book.goalId ? `Suma +1 a «${goalTitle}».` : undefined}
+      confirmLabel="Terminado ✓"
       busy={setStatus.isPending}
       onConfirm={finish}
       confirmTestId="confirm-finish"
     >
       <label className="mt-4 block text-[13px] font-medium text-muted" htmlFor={`fin-${book.id}`}>
-        Finished on
+        Lo terminaste el
       </label>
       <Input id={`fin-${book.id}`} type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} className="mt-1.5" aria-invalid={!!error} />
       <FieldError>{error}</FieldError>

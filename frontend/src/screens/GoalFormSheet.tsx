@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 type Step = { key: number; title: string; dueDate: string }
 type Errors = Record<string, string>
 
-/** "New goal" (no `goal`) or "Edit goal" (with `goal`). */
+/** "Nueva meta" (no `goal`) or "Editar meta" (with `goal`). */
 export function GoalFormSheet({
   open,
   onOpenChange,
@@ -59,14 +59,14 @@ export function GoalFormSheet({
   async function submit(e: FormEvent) {
     e.preventDefault()
     const local: Errors = {}
-    if (!effectiveArea) local.areaId = 'Pick an area'
+    if (!effectiveArea) local.areaId = 'Elige un área'
     let sv: number | null = 0
     let tv: number | null = null
     if (kind === 'numeric') {
       sv = startValue.trim() === '' ? 0 : parseNumber(startValue)
       tv = parseNumber(targetValue)
-      if (sv === null) local.startValue = 'Enter a number'
-      if (tv === null) local.targetValue = 'Enter a number'
+      if (sv === null) local.startValue = 'Escribe un número'
+      if (tv === null) local.targetValue = 'Escribe un número'
     }
     if (Object.keys(local).length) return setErrors(local)
     setErrors({})
@@ -107,17 +107,17 @@ export function GoalFormSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={editing ? 'Edit goal' : 'New goal'}
-      description={editing ? undefined : kind === 'habit' ? 'Something to keep doing, day after day.' : 'Something to reach by the end of the year.'}
+      title={editing ? 'Editar meta' : 'Nueva meta'}
+      description={editing ? undefined : kind === 'habit' ? 'Algo que quieres hacer, día tras día.' : 'Algo que quieres conseguir antes de que acabe el año.'}
       footer={
         <Button type="submit" form="goal-form" size="lg" className="w-full" disabled={busy}>
-          {editing ? 'Save changes' : 'Create goal'}
+          {editing ? 'Guardar cambios' : 'Crear meta'}
         </Button>
       }
     >
-      <form id="goal-form" onSubmit={submit} className="flex flex-col gap-5 pt-2" noValidate>
+      <form id="goal-form" onSubmit={submit} className="flex flex-col gap-6 pt-2" noValidate>
         <fieldset>
-          <legend className="mb-2 text-[13px] font-medium text-muted">Area</legend>
+          <legend className="mb-2 text-[13px] font-medium text-muted">Área</legend>
           <div className="flex flex-wrap gap-2">
             {areas.data?.map((a) => {
               const active = a.id === effectiveArea
@@ -144,7 +144,7 @@ export function GoalFormSheet({
 
         {!editing && (
           <SegmentedControl
-            label="Kind of goal"
+            label="Tipo de meta"
             stacked
             value={kind}
             onChange={(k) => {
@@ -152,19 +152,19 @@ export function GoalFormSheet({
               setErrors({})
             }}
             options={[
-              { value: 'numeric', label: 'A number to reach', icon: <Emoji>🎯</Emoji> },
-              { value: 'milestone', label: 'Steps to tick', icon: <Emoji>✅</Emoji> },
-              { value: 'habit', label: 'A habit', icon: <Emoji>🌱</Emoji> },
+              { value: 'numeric', label: 'Un número', icon: <Emoji>🎯</Emoji> },
+              { value: 'milestone', label: 'Pasos', icon: <Emoji>✅</Emoji> },
+              { value: 'habit', label: 'Un hábito', icon: <Emoji>🌱</Emoji> },
             ]}
           />
         )}
 
-        <Field label="Title" htmlFor="g-title" error={errors.title}>
+        <Field label="Título" htmlFor="g-title" error={errors.title}>
           <Input
             id="g-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={kind === 'numeric' ? 'Run 500 km' : kind === 'habit' ? 'Gym 3×/week' : 'Learn Spanish to B2'}
+            placeholder={kind === 'numeric' ? 'Correr 500 km' : kind === 'habit' ? 'Gimnasio 3 veces por semana' : 'Sacarme el B2 de inglés'}
             aria-invalid={!!errors.title}
             autoComplete="off"
           />
@@ -173,28 +173,28 @@ export function GoalFormSheet({
         {kind === 'numeric' && (
           <>
             <fieldset>
-              <legend className="mb-2 text-[13px] font-medium text-muted">How do you log progress?</legend>
+              <legend className="mb-2 text-[13px] font-medium text-muted">¿Cómo apuntas el progreso?</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 <AggOption
                   active={aggregation === 'sum'}
                   onClick={() => setAggregation('sum')}
-                  title="Add up as I go"
-                  text="Each log adds to the total, like “ran 8 km” or “read 1 book”."
+                  title="Se suma"
+                  text="Cada registro se suma al total, como «he corrido 8 km» o «he leído 1 libro»."
                 />
                 <AggOption
                   active={aggregation === 'latest'}
                   onClick={() => setAggregation('latest')}
-                  title="Latest reading"
-                  text="Each log is the current value, like “savings are €2,900” or “weight is 68 kg”."
+                  title="Último valor"
+                  text="Cada registro es el valor actual, como «tengo 2.900 € ahorrados» o «peso 68 kg»."
                 />
               </div>
               <FieldError>{errors.aggregation}</FieldError>
             </fieldset>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Unit" htmlFor="g-unit" error={errors.unit}>
+              <Field label="Unidad" htmlFor="g-unit" error={errors.unit}>
                 <Input id="g-unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="km" aria-invalid={!!errors.unit} autoComplete="off" />
               </Field>
-              <Field label="Start" htmlFor="g-start" error={errors.startValue}>
+              <Field label="Inicio" htmlFor="g-start" error={errors.startValue}>
                 <Input
                   id="g-start"
                   inputMode="decimal"
@@ -204,7 +204,7 @@ export function GoalFormSheet({
                   aria-invalid={!!errors.startValue}
                 />
               </Field>
-              <Field label="Target" htmlFor="g-target" error={errors.targetValue}>
+              <Field label="Objetivo" htmlFor="g-target" error={errors.targetValue}>
                 <Input
                   id="g-target"
                   inputMode="decimal"
@@ -216,32 +216,32 @@ export function GoalFormSheet({
               </Field>
             </div>
             {aggregation === 'latest' && (
-              <p className="-mt-2 text-[12.5px] text-muted">The target can be below the start, e.g. weight 72 → 65 kg.</p>
+              <p className="-mt-2 text-[12.5px] text-muted">El objetivo puede ser menor que el inicio, por ejemplo peso 72 → 65 kg.</p>
             )}
           </>
         )}
 
         {kind === 'habit' && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-[13px] font-medium text-muted">How often?</legend>
+            <legend className="mb-2 text-[13px] font-medium text-muted">¿Con qué frecuencia?</legend>
             <SegmentedControl<HabitFrequency['per']>
-              label="How often"
+              label="Frecuencia"
               value={per}
               onChange={setPer}
               options={[
-                { value: 'day', label: 'Every day' },
-                { value: 'week', label: 'Times per week' },
+                { value: 'day', label: 'Cada día' },
+                { value: 'week', label: 'Veces por semana' },
               ]}
             />
             {per === 'week' && (
-              <div role="radiogroup" aria-label="Times per week" className="flex gap-1.5">
+              <div role="radiogroup" aria-label="Veces por semana" className="flex gap-1.5">
                 {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                   <button
                     key={n}
                     type="button"
                     role="radio"
                     aria-checked={times === n}
-                    aria-label={`${n} times per week`}
+                    aria-label={`${n} ${n === 1 ? 'vez' : 'veces'} por semana`}
                     onClick={() => setTimes(n)}
                     className={cn(
                       'tabular h-10 flex-1 rounded-full text-[14px] font-semibold transition active:scale-95',
@@ -254,7 +254,7 @@ export function GoalFormSheet({
               </div>
             )}
             <p className="text-[12.5px] leading-snug text-muted">
-              {per === 'day' ? 'Check in once a day. Your streak counts days in a row.' : `Check in ${times}× between Monday and Sunday. Your streak counts weeks in a row.`}
+              {per === 'day' ? 'Márcalo una vez al día. Tu racha cuenta los días seguidos.' : `Márcalo ${times} ${times === 1 ? 'vez' : 'veces'} de lunes a domingo. Tu racha cuenta las semanas seguidas.`}
             </p>
             <FieldError>{errors.frequency ?? errors['frequency.times'] ?? errors['frequency.per']}</FieldError>
           </fieldset>
@@ -262,30 +262,30 @@ export function GoalFormSheet({
 
         {kind === 'milestone' && !editing && (
           <fieldset>
-            <legend className="mb-2 text-[13px] font-medium text-muted">Steps (you can add more later)</legend>
+            <legend className="mb-2 text-[13px] font-medium text-muted">Pasos (puedes añadir más luego)</legend>
             <ol className="flex flex-col gap-2">
               {steps.map((s, i) => (
                 <li key={s.key} className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <span className="w-5 text-center text-[13px] text-muted tabular">{i + 1}</span>
                     <Input
-                      aria-label={`Step ${i + 1}`}
+                      aria-label={`Paso ${i + 1}`}
                       value={s.title}
-                      placeholder={i === 0 ? 'Finish the B1 course' : 'Next step'}
+                      placeholder={i === 0 ? 'Terminar el curso de B1' : 'Siguiente paso'}
                       onChange={(e) => setSteps((all) => all.map((x) => (x.key === s.key ? { ...x, title: e.target.value } : x)))}
                       aria-invalid={!!stepError(i)}
                       className="flex-1"
                     />
                     <Input
                       type="date"
-                      aria-label={`Step ${i + 1} due date (optional)`}
+                      aria-label={`Fecha del paso ${i + 1} (opcional)`}
                       value={s.dueDate}
                       onChange={(e) => setSteps((all) => all.map((x) => (x.key === s.key ? { ...x, dueDate: e.target.value } : x)))}
                       className="w-[9.5rem] shrink-0 px-3 text-[15px]"
                     />
                     <button
                       type="button"
-                      aria-label={`Remove step ${i + 1}`}
+                      aria-label={`Quitar el paso ${i + 1}`}
                       onClick={() => setSteps((all) => (all.length === 1 ? [{ key: s.key + 1, title: '', dueDate: '' }] : all.filter((x) => x.key !== s.key)))}
                       className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2"
                     >
@@ -305,20 +305,20 @@ export function GoalFormSheet({
               className="mt-2"
               onClick={() => setSteps((all) => [...all, { key: Math.max(...all.map((x) => x.key)) + 1, title: '', dueDate: '' }])}
             >
-              <Plus className="size-4" /> Add step
+              <Plus className="size-4" /> Añadir paso
             </Button>
           </fieldset>
         )}
 
-        <Field label="Why does it matter? (optional)" htmlFor="g-why" error={errors.why}>
-          <Textarea id="g-why" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Feel strong and sleep better" rows={2} />
+        <Field label="¿Por qué es importante para ti? (opcional)" htmlFor="g-why" error={errors.why}>
+          <Textarea id="g-why" value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Sentirme fuerte y dormir mejor" rows={2} />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Start date" htmlFor="g-sd" error={errors.startDate}>
+          <Field label="Fecha de inicio" htmlFor="g-sd" error={errors.startDate}>
             <Input id="g-sd" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-invalid={!!errors.startDate} />
           </Field>
-          <Field label="Deadline" htmlFor="g-dl" error={errors.deadline}>
+          <Field label="Fecha límite" htmlFor="g-dl" error={errors.deadline}>
             <Input id="g-dl" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} aria-invalid={!!errors.deadline} />
           </Field>
         </div>
@@ -342,13 +342,13 @@ function AggOption({ active, onClick, title, text }: { active: boolean; onClick:
       aria-checked={active}
       onClick={onClick}
       className={cn(
-        'rounded-2xl border p-3.5 text-left transition',
-        active ? 'border-foreground bg-surface' : 'border-border bg-surface/60 hover:bg-surface',
+        'rounded-2xl border-2 p-4 text-left transition',
+        active ? 'border-primary bg-surface' : 'border-transparent bg-surface/60 hover:bg-surface',
       )}
     >
       <div className="flex items-center gap-2 text-[14.5px] font-semibold">
-        <span className={cn('grid size-4 place-items-center rounded-full border-2', active ? 'border-foreground' : 'border-muted/60')}>
-          {active && <span className="size-1.5 rounded-full bg-foreground" />}
+        <span className={cn('grid size-4 place-items-center rounded-full border-2', active ? 'border-primary' : 'border-muted/60')}>
+          {active && <span className="size-1.5 rounded-full bg-primary" />}
         </span>
         {title}
       </div>

@@ -20,7 +20,7 @@ export function getThemePreference(): ThemePreference {
 export function applyTheme(pref: ThemePreference) {
   const dark = pref === 'dark' || (pref === 'system' && media().matches)
   document.documentElement.classList.toggle('dark', dark)
-  const color = dark ? '#141412' : '#F5F3EE'
+  const color = dark ? '#1D1219' : '#FBF0F3'
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', color))
 }
 

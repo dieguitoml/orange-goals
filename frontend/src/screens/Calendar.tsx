@@ -18,11 +18,13 @@ import { cn } from '@/lib/utils'
 
 type View = 'week' | 'month'
 
-const monthTitle = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' })
-const dayShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
-const weekdayLong = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
-const weekdayShort = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
-const dayTitle = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+const monthTitle = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' })
+const dayShort = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
+const weekdayLong = new Intl.DateTimeFormat('es-ES', { weekday: 'long' })
+const weekdayShort = new Intl.DateTimeFormat('es-ES', { weekday: 'short' })
+const dayTitle = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+/** Spanish month and weekday names are lowercase; capitalise them when they start a title. */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const firstOfMonth = (d: LocalDate, delta = 0) => {
   const x = parseLocalDate(d)
@@ -79,39 +81,39 @@ export function CalendarScreen() {
   const title =
     view === 'week'
       ? `${dayShort.format(parseLocalDate(start))} – ${dayShort.format(parseLocalDate(end))}`
-      : monthTitle.format(parseLocalDate(firstOfMonth(anchor)))
+      : cap(monthTitle.format(parseLocalDate(firstOfMonth(anchor))))
   const showingToday = now >= start && now <= end && (view === 'week' || firstOfMonth(anchor) === firstOfMonth(now))
 
   return (
     <div className="animate-fade-up">
-      <PageHeader eyebrow="Plans" title="Calendar" />
+      <PageHeader eyebrow="Tus planes" title="Calendario" />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
         <SegmentedControl<View>
-          label="View"
+          label="Vista"
           value={view}
           onChange={(v) => set({ view: v })}
           options={[
-            { value: 'week', label: 'Week' },
-            { value: 'month', label: 'Month' },
+            { value: 'week', label: 'Semana' },
+            { value: 'month', label: 'Mes' },
           ]}
           className="w-44"
         />
         <div className="ml-auto flex items-center gap-1">
           {!showingToday && (
             <Button variant="soft" size="sm" onClick={() => set({ date: now })}>
-              Today
+              Hoy
             </Button>
           )}
-          <button type="button" aria-label={view === 'week' ? 'Previous week' : 'Previous month'} onClick={() => step(-1)} className="grid size-10 place-items-center rounded-full border border-border/70 bg-surface active:scale-95">
+          <button type="button" aria-label={view === 'week' ? 'Semana anterior' : 'Mes anterior'} onClick={() => step(-1)} className="grid size-10 place-items-center rounded-full bg-surface active:scale-95">
             <ChevronLeft className="size-[18px]" />
           </button>
-          <button type="button" aria-label={view === 'week' ? 'Next week' : 'Next month'} onClick={() => step(1)} className="grid size-10 place-items-center rounded-full border border-border/70 bg-surface active:scale-95">
+          <button type="button" aria-label={view === 'week' ? 'Semana siguiente' : 'Mes siguiente'} onClick={() => step(1)} className="grid size-10 place-items-center rounded-full bg-surface active:scale-95">
             <ChevronRight className="size-[18px]" />
           </button>
         </div>
       </div>
-      <h2 className="mb-3 text-[17px] font-semibold tracking-tight" aria-live="polite">
+      <h2 className="mb-4 font-display text-[19px] font-medium tracking-tight" aria-live="polite">
         {title}
       </h2>
 
@@ -120,26 +122,26 @@ export function CalendarScreen() {
       ) : plans.isError ? (
         <ErrorState error={plans.error} onRetry={() => void plans.refetch()} />
       ) : view === 'week' ? (
-        <div className="grid gap-2.5 lg:grid-cols-2 lg:gap-3">
+        <div className="grid gap-3 lg:grid-cols-2">
           {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
             const list = byDay.get(d) ?? []
             const isToday = d === now
             return (
-              <Card key={d} className={cn('p-2.5', isToday && 'ring-2 ring-foreground/80')}>
+              <Card key={d} className={cn('p-3', isToday && 'ring-2 ring-primary/60')}>
                 <div className="flex items-center gap-2 px-1.5 pb-1">
                   <button type="button" onClick={() => set({ day: d })} className="flex min-w-0 flex-1 items-baseline gap-2 rounded-xl text-left">
                     <span className={cn('tabular text-[20px] font-semibold leading-none', isToday ? 'text-foreground' : 'text-foreground/85')}>{parseLocalDate(d).getDate()}</span>
                     <span className="text-[13.5px] font-medium text-muted">
                       {weekdayLong.format(parseLocalDate(d))}
-                      {isToday && ' · Today'}
+                      {isToday && ' · hoy'}
                     </span>
                   </button>
-                  <button type="button" aria-label={`Add a plan on ${dayTitle.format(parseLocalDate(d))}`} onClick={() => set({ new: '1', date: d })} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground">
+                  <button type="button" aria-label={`Añadir un plan el ${dayTitle.format(parseLocalDate(d))}`} onClick={() => set({ new: '1', date: d })} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground">
                     <Plus className="size-4" />
                   </button>
                 </div>
                 {list.length === 0 ? (
-                  <p className="px-1.5 pb-1.5 text-[13px] text-muted/80">Nothing planned</p>
+                  <p className="px-1.5 pb-1.5 text-[13px] text-muted/80">Nada planeado</p>
                 ) : (
                   <ul>
                     {list.map((o) => (
@@ -197,7 +199,7 @@ function MonthGrid({ start, month, byDay, onDay }: { start: LocalDate; month: nu
               key={d}
               type="button"
               onClick={() => onDay(d)}
-              aria-label={`${dayTitle.format(date)}: ${list.length ? `${list.length} plan${list.length === 1 ? '' : 's'}` : 'nothing planned'}`}
+              aria-label={`${dayTitle.format(date)}: ${list.length ? `${list.length} plan${list.length === 1 ? '' : 'es'}` : 'nada planeado'}`}
               className={cn(
                 'flex min-h-14 flex-col items-center gap-1 rounded-2xl px-0.5 py-1.5 transition hover:bg-surface-2 sm:min-h-20',
                 !inMonth && 'opacity-40',
@@ -228,7 +230,7 @@ function MonthGrid({ start, month, byDay, onDay }: { start: LocalDate; month: nu
 
 function Legend() {
   return (
-    <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[12px] text-muted">
+    <div className="mt-6 flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[12px] text-muted">
       {Object.values(PLAN_META).map((m) => (
         <span key={m.label} className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full" style={{ background: m.tint }} />
@@ -239,7 +241,7 @@ function Legend() {
   )
 }
 
-/** One day's occurrences with tick and skip, plus "Add plan". */
+/** One day's occurrences with tick and skip, plus "Añadir plan". */
 function DaySheet({
   date,
   goalTitles,
@@ -259,22 +261,22 @@ function DaySheet({
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title={dayTitle.format(parseLocalDate(date))}
-      description={date === today() ? 'Today' : date < today() ? 'Past day: tick what happened.' : 'Ticks open on the day itself.'}
+      title={cap(dayTitle.format(parseLocalDate(date)))}
+      description={date === today() ? 'Hoy' : date < today() ? 'Día pasado: marca lo que hiciste.' : 'Podrás marcarlos ese mismo día.'}
       footer={
         <Button size="lg" className="w-full" onClick={onAdd}>
-          <Plus className="size-5" /> Add plan
+          <Plus className="size-5" /> Añadir plan
         </Button>
       }
     >
       {plans.isPending ? (
         <LoadingState rows={2} className="pt-2" />
       ) : list.length === 0 ? (
-        <p className="px-3 py-8 text-center text-sm text-muted">Nothing planned for this day.</p>
+        <p className="px-3 py-10 text-center text-sm text-muted">Nada planeado para este día. Un buen momento para descansar 🌷</p>
       ) : (
-        <ul className="space-y-1 pt-1">
+        <ul className="space-y-2 pt-1">
           {list.map((o) => (
-            <li key={o.plan.id} className="rounded-2xl border border-border/60 bg-surface">
+            <li key={o.plan.id} className="rounded-2xl bg-surface">
               <PlanRow occ={o} showSkip goalTitle={o.plan.goalId ? goalTitles.get(o.plan.goalId) : undefined} onOpen={() => onEdit(o.plan.id)} />
             </li>
           ))}

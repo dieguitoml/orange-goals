@@ -5,23 +5,24 @@ export const YEAR = 2027
 export const YEAR_START = `${YEAR}-01-01`
 export const YEAR_END = `${YEAR}-12-31`
 
-export const pct = (n: number) => `${Math.round(n)}%`
+export const pct = (n: number) => `${Math.round(n)} %`
 
 export function num(n: number) {
   const abs = Math.abs(n)
   const digits = abs >= 100 || Number.isInteger(n) ? 0 : abs >= 10 ? 1 : 2
-  return Number(n.toFixed(digits)).toLocaleString(undefined, { maximumFractionDigits: digits })
+  return Number(n.toFixed(digits)).toLocaleString('es-ES', { maximumFractionDigits: digits })
 }
 
 /** "€" and similar symbols go before the number, words after. */
 export function withUnit(n: number, unit: string) {
   const u = unit.trim()
-  if (/^[€$£¥]$/.test(u)) return `${n < 0 ? '−' : ''}${u}${num(Math.abs(n))}`
+  // Spanish style: "1.200 €", symbol after the number.
+  if (/^[€$£¥]$/.test(u)) return `${n < 0 ? '−' : ''}${num(Math.abs(n))} ${u}`
   return `${num(n)} ${u}`
 }
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
-const dateYearFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+const dateFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
+const dateYearFmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function shortDate(d: LocalDate) {
   const date = parseLocalDate(d)
@@ -30,20 +31,20 @@ export function shortDate(d: LocalDate) {
 
 export function relativeDay(d: LocalDate, ref: LocalDate = today()) {
   const diff = daysBetween(ref, d)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Tomorrow'
-  if (diff === -1) return 'Yesterday'
-  if (diff > 1 && diff < 7) return `In ${diff} days`
-  if (diff < -1 && diff > -7) return `${-diff} days ago`
+  if (diff === 0) return 'Hoy'
+  if (diff === 1) return 'Mañana'
+  if (diff === -1) return 'Ayer'
+  if (diff > 1 && diff < 7) return `En ${diff} días`
+  if (diff < -1 && diff > -7) return `Hace ${-diff} días`
   return shortDate(d)
 }
 
 export function dueLabel(daysUntil: number) {
-  if (daysUntil < -1) return `${-daysUntil} days overdue`
-  if (daysUntil === -1) return '1 day overdue'
-  if (daysUntil === 0) return 'Due today'
-  if (daysUntil === 1) return 'Due tomorrow'
-  return `In ${daysUntil} days`
+  if (daysUntil < -1) return `Venció hace ${-daysUntil} días`
+  if (daysUntil === -1) return 'Venció ayer'
+  if (daysUntil === 0) return 'Vence hoy'
+  if (daysUntil === 1) return 'Vence mañana'
+  return `En ${daysUntil} días`
 }
 
 /** How far through 2027 `date` is, 0–100 (the backend dashboard no longer carries it). */
@@ -64,17 +65,17 @@ export interface PaceMeta {
  */
 export function paceMeta(goal: Goal, progress: GoalProgress, ref: LocalDate = today()): PaceMeta {
   const done = progress.pace === 'done' || goal.status === 'done'
-  if (done) return { label: 'Done', tone: 'good' }
-  if (goal.deadline < ref) return { label: 'Overdue', tone: 'danger' }
+  if (done) return { label: 'Hecho', tone: 'good' }
+  if (goal.deadline < ref) return { label: 'Fuera de plazo', tone: 'danger' }
   switch (progress.pace) {
     case 'ahead':
-      return { label: 'Ahead', tone: 'good' }
+      return { label: 'Vas adelantada', tone: 'good' }
     case 'onTrack':
-      return { label: 'On track', tone: 'neutral' }
+      return { label: 'Vas bien', tone: 'neutral' }
     case 'behind':
-      return { label: 'Behind', tone: 'warn' }
+      return { label: 'Vas atrasada', tone: 'warn' }
     case 'notStarted':
-      return { label: 'Not started', tone: 'neutral' }
+      return { label: 'Sin empezar', tone: 'neutral' }
     default:
       return { label: String(progress.pace), tone: 'neutral' }
   }
@@ -88,29 +89,29 @@ export const TONE_CLASS: Record<PaceTone, string> = {
 }
 
 export function remainingLabel(goal: Goal, progress: GoalProgress) {
-  if (progress.remaining <= 0) return 'Target reached'
-  if (goal.kind === 'numeric') return `${withUnit(progress.remaining, goal.unit)} to go`
+  if (progress.remaining <= 0) return '¡Objetivo cumplido!'
+  if (goal.kind === 'numeric') return `Faltan ${withUnit(progress.remaining, goal.unit)}`
   if (goal.kind === 'habit') {
     const n = Math.round(progress.remaining)
-    return `${n} ${goal.frequency.per === 'day' ? 'day' : 'week'}${n === 1 ? '' : 's'} to go`
+    return `${n === 1 ? 'Falta' : 'Faltan'} ${n} ${goal.frequency.per === 'day' ? 'día' : 'semana'}${n === 1 ? '' : 's'}`
   }
-  return `${progress.remaining} step${progress.remaining === 1 ? '' : 's'} to go`
+  return `${progress.remaining === 1 ? 'Falta 1 paso' : `Faltan ${progress.remaining} pasos`}`
 }
 
 export function currentLabel(goal: Goal, progress: GoalProgress) {
-  if (goal.kind === 'numeric') return `${withUnit(progress.current, goal.unit)} of ${withUnit(goal.targetValue, goal.unit)}`
+  if (goal.kind === 'numeric') return `${withUnit(progress.current, goal.unit)} de ${withUnit(goal.targetValue, goal.unit)}`
   if (goal.kind === 'habit') {
     // For habits `current` = periods met; the window's period count is current + remaining.
     const total = Math.round(progress.current + progress.remaining)
-    return `${progress.current} of ${total} ${goal.frequency.per === 'day' ? 'days' : 'weeks'} met`
+    return `${progress.current} de ${total} ${goal.frequency.per === 'day' ? 'días cumplidos' : 'semanas cumplidas'}`
   }
-  return `${progress.current} of ${goal.milestones.length} steps`
+  return `${progress.current} de ${goal.milestones.length} pasos`
 }
 
 export function activityLabel(a: ActivityItem, aggregation?: Aggregation): string {
   if (a.type === 'milestone') return `✓ ${a.title}`
   if (a.type === 'checkIn') return `✓ ${a.goalTitle}`
-  if (aggregation === 'latest') return `${withUnit(a.value, a.unit)} now`
+  if (aggregation === 'latest') return `ahora ${withUnit(a.value, a.unit)}`
   const sign = a.value > 0 ? '+' : ''
   return `${sign}${withUnit(a.value, a.unit)}`
 }
@@ -121,10 +122,12 @@ export function activityDate(a: ActivityItem): LocalDate {
   return toLocalDate(new Date(a.at))
 }
 
+const dec = (n: number) => n.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
 export function formatBytes(n: number | null) {
   if (n == null) return '—'
   if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`
-  return `${(n / 1024 / 1024 / 1024).toFixed(1)} GB`
+  if (n < 1024 * 1024) return `${dec(n / 1024)} KB`
+  if (n < 1024 * 1024 * 1024) return `${dec(n / 1024 / 1024)} MB`
+  return `${dec(n / 1024 / 1024 / 1024)} GB`
 }

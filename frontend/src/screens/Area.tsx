@@ -28,14 +28,14 @@ export function AreaScreen() {
 
   return (
     <div className="animate-fade-up" key={areaId}>
-      <section style={areaStyle(area)} className="area-tint mb-6 mt-2 flex items-center gap-5 rounded-[32px] p-5 [--tint-strength:30%] dark:[--tint-strength:18%]">
+      <section style={areaStyle(area)} className="area-tint mb-8 mt-2 flex items-center gap-5 rounded-[32px] p-6 [--tint-strength:30%] dark:[--tint-strength:18%]">
         <div className="min-w-0 flex-1">
           <Emoji className="text-[30px]">{area.emoji}</Emoji>
-          <h1 className="mt-2 truncate text-[28px] font-semibold leading-tight tracking-tight">{area.name}</h1>
+          <h1 className="mt-2 truncate text-[30px] font-medium leading-tight tracking-tight">{area.name}</h1>
           <p className="mt-1 text-[13px] text-foreground/65">
             {goalCount === 0
-              ? 'No goals yet'
-              : [`${goalCount} goal${goalCount === 1 ? '' : 's'}`, doneCount ? `${doneCount} done` : null, behindCount ? `${behindCount} behind` : null]
+              ? 'Aún no hay metas'
+              : [`${goalCount} meta${goalCount === 1 ? '' : 's'}`, doneCount ? `${doneCount} ${doneCount === 1 ? 'hecha' : 'hechas'}` : null, behindCount ? `${behindCount} ${behindCount === 1 ? 'atrasada' : 'atrasadas'}` : null]
                   .filter(Boolean)
                   .join(' · ')}
           </p>
@@ -56,9 +56,9 @@ export function AreaScreen() {
         <Card>
           <EmptyState
             emoji={area.emoji}
-            title={`Nothing in ${area.name} yet`}
-            message="Add a number to reach, a checklist of steps, or a habit to keep."
-            action={<Button onClick={() => newGoal(area.id)}>Add a goal</Button>}
+            title={`Aún no hay nada en ${area.name}`}
+            message="Añade una cifra que alcanzar, una lista de pasos o un hábito que cuidar."
+            action={<Button onClick={() => newGoal(area.id)}>Añadir una meta</Button>}
           />
         </Card>
       ) : (
@@ -89,7 +89,7 @@ function ArchivedGoals({ areaId }: { areaId: string }) {
         className="flex items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-foreground"
       >
         <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} />
-        Archived ({list.length})
+        Archivadas ({list.length})
       </button>
       {open && (
         <Card className="mt-3 p-2">
@@ -105,7 +105,7 @@ function ArchivedGoals({ areaId }: { areaId: string }) {
                   disabled={restore.isPending}
                   onClick={() => restore.mutate({ id: g.id, patch: { status: 'active' } })}
                 >
-                  <ArchiveArrowUp className="size-4" /> Restore
+                  <ArchiveArrowUp className="size-4" /> Recuperar
                 </Button>
               </li>
             ))}

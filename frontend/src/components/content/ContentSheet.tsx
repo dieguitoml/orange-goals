@@ -69,7 +69,7 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
             ...(posted ? { postedDate } : {}),
           },
         })
-        toast.success('Saved')
+        toast.success('Guardado')
         onClose()
       } else {
         await create.mutateAsync({
@@ -82,7 +82,7 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
           notes: orUndef(notes),
           ...(goalChoice !== undefined ? { goalId: goalChoice || null } : {}),
         })
-        toast.success('Idea added 💡')
+        toast.success('Idea añadida 💡')
         onClose()
       }
     } catch (err) {
@@ -98,9 +98,9 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
       {
         onSuccess: (moved) => {
           const g = goalTitle(moved.goalId)
-          if (stage === 'posted') toast.success(g ? `Posted 🎉 +1 → ${g}` : 'Posted 🎉')
-          else if (item.stage === 'posted' && g) toast.success(`Moved to ${STAGE_META[stage].label} · −1 on ${g}`)
-          else toast.success(`Moved to ${STAGE_META[stage].label}`)
+          if (stage === 'posted') toast.success(g ? `¡Publicado! 🎉 +1 → ${g}` : '¡Publicado! 🎉')
+          else if (item.stage === 'posted' && g) toast.success(`Movida a ${STAGE_META[stage].label} · −1 en ${g}`)
+          else toast.success(`Movida a ${STAGE_META[stage].label}`)
         },
       },
     )
@@ -110,21 +110,21 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title={editing ? 'Edit card' : 'New idea'}
-      description={editing ? undefined : 'Jot it down now; add the details whenever.'}
+      title={editing ? 'Editar tarjeta' : 'Nueva idea'}
+      description={editing ? undefined : 'Apúntala ya; los detalles, cuando quieras.'}
       footer={
         <Button type="submit" form="content-form" size="lg" className="w-full" disabled={busy || !title.trim()}>
-          {editing ? 'Save changes' : 'Add to Ideas'}
+          {editing ? 'Guardar cambios' : 'Añadir a Ideas'}
         </Button>
       }
     >
       <form id="content-form" onSubmit={submit} className="flex flex-col gap-5 pt-2" noValidate>
-        <Field label="Title" htmlFor="c-title" error={errors.title}>
+        <Field label="Título" htmlFor="c-title" error={errors.title}>
           <Input
             id="c-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="What’s in my gym bag"
+            placeholder="Qué llevo en la bolsa del gimnasio"
             aria-invalid={!!errors.title}
             autoComplete="off"
             autoFocus={!editing}
@@ -132,9 +132,9 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
         </Field>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-muted">Format</span>
+          <span className="text-[13px] font-medium text-muted">Formato</span>
           <SegmentedControl<ContentFormat>
-            label="Format"
+            label="Formato"
             value={format}
             onChange={setFormat}
             options={CONTENT_FORMATS.map((f) => ({ value: f, label: FORMAT_LABEL[f] }))}
@@ -142,7 +142,7 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
           <FieldError>{errors.format}</FieldError>
         </div>
 
-        <Field label="Topic" htmlFor="c-topic" error={errors.topic}>
+        <Field label="Tema" htmlFor="c-topic" error={errors.topic}>
           <Input id="c-topic" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Fitness" autoComplete="off" aria-invalid={!!errors.topic} />
           <div className="flex flex-wrap gap-1.5 pt-1">
             {suggestions.map((t) => {
@@ -165,25 +165,25 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
           </div>
         </Field>
 
-        <Field label="Hook" htmlFor="c-hook" error={errors.hook} hint="The first line or first 2 seconds.">
-          <Input id="c-hook" value={hook} onChange={(e) => setHook(e.target.value)} placeholder="Why I stopped snoozing" autoComplete="off" />
+        <Field label="Gancho" htmlFor="c-hook" error={errors.hook} hint="La primera frase o los primeros 2 segundos.">
+          <Input id="c-hook" value={hook} onChange={(e) => setHook(e.target.value)} placeholder="Por qué dejé de posponer la alarma" autoComplete="off" />
         </Field>
-        <Field label="Script" htmlFor="c-script" error={errors.script}>
+        <Field label="Guion" htmlFor="c-script" error={errors.script}>
           <Textarea id="c-script" value={script} onChange={(e) => setScript(e.target.value)} rows={3} />
         </Field>
-        <Field label="Shot list" htmlFor="c-shots" error={errors.shotList} hint="One shot per line.">
+        <Field label="Planos" htmlFor="c-shots" error={errors.shotList} hint="Un plano por línea.">
           <Textarea id="c-shots" value={shotList} onChange={(e) => setShotList(e.target.value)} rows={3} />
         </Field>
-        <Field label="Notes" htmlFor="c-notes" error={errors.notes}>
+        <Field label="Notas" htmlFor="c-notes" error={errors.notes}>
           <Textarea id="c-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         </Field>
 
-        <Field label="Counts toward" htmlFor="c-goal" error={errors.goalId} hint="Posting adds +1 to this goal.">
+        <Field label="Suma para" htmlFor="c-goal" error={errors.goalId} hint="Al publicar, suma +1 a esta meta.">
           <GoalPicker id="c-goal" value={goalValue} onChange={setGoalChoice} invalid={!!errors.goalId} />
         </Field>
 
         {posted && (
-          <Field label="Posted on" htmlFor="c-posted" error={errors.postedDate}>
+          <Field label="Publicado el" htmlFor="c-posted" error={errors.postedDate}>
             <Input
               id="c-posted"
               type="date"
@@ -199,10 +199,10 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
       </form>
 
       {item && (
-        <div className="mt-6 space-y-5 border-t border-border/70 pt-5">
+        <div className="mt-10 space-y-6">
           <div>
-            <h3 className="mb-2 text-[13px] font-medium text-muted">Move to</h3>
-            <div role="radiogroup" aria-label="Stage" className="flex flex-wrap gap-1.5">
+            <h3 className="mb-2 text-[13px] font-medium text-muted">Mover a</h3>
+            <div role="radiogroup" aria-label="Etapa" className="flex flex-wrap gap-1.5">
               {CONTENT_STAGES.map((s) => {
                 const active = s === item.stage
                 return (
@@ -226,18 +226,18 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
             </div>
           </div>
           <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-            <Trash className="size-4" /> Delete card
+            <Trash className="size-4" /> Borrar tarjeta
           </Button>
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            title="Delete this card?"
+            title="¿Borrar esta tarjeta?"
             description={
               posted && item.goalId && goalTitle(item.goalId)
-                ? `“${item.title}” will be removed, and its +1 on “${goalTitle(item.goalId)}” with it.`
-                : `“${item.title}” will be removed. This can’t be undone.`
+                ? `Se borrará «${item.title}» y, con ella, su +1 en «${goalTitle(item.goalId)}».`
+                : `Se borrará «${item.title}». No se puede deshacer.`
             }
-            confirmLabel="Delete"
+            confirmLabel="Borrar"
             destructive
             busy={del.isPending}
             onConfirm={() => {

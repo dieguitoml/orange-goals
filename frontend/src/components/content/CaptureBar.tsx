@@ -24,7 +24,7 @@ export function CaptureBar({ inboxCount }: { inboxCount: number }) {
     input.current?.focus()
     try {
       await capture.mutateAsync(value)
-      toast.success('Captured to your inbox', { duration: 1800 })
+      toast.success('Guardada en tu bandeja de ideas', { duration: 1800 })
     } catch (err) {
       setText((t) => t || value) // give the text back so nothing is lost
       const fe = fieldErrors(err)
@@ -40,17 +40,17 @@ export function CaptureBar({ inboxCount }: { inboxCount: number }) {
             ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Capture a thought…"
-            aria-label="Capture a thought"
+            placeholder="Apunta una idea…"
+            aria-label="Apunta una idea"
             aria-invalid={!!error}
             enterKeyHint="send"
             autoComplete="off"
             maxLength={1000}
-            className="h-12 w-full rounded-full border border-border/70 bg-surface pl-4.5 pr-13 text-[15px] text-foreground  outline-none transition-colors placeholder:text-muted/80 focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-danger"
+            className="h-12 w-full rounded-full border border-transparent bg-surface pl-4.5 pr-13 text-[15px] text-foreground  outline-none transition-colors placeholder:text-muted/80 focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-danger"
           />
           <button
             type="submit"
-            aria-label="Capture"
+            aria-label="Guardar idea"
             disabled={!text.trim()}
             // Keep the keyboard open on phones: don't steal focus from the input.
             onMouseDown={(e) => e.preventDefault()}
@@ -62,14 +62,14 @@ export function CaptureBar({ inboxCount }: { inboxCount: number }) {
         <button
           type="button"
           onClick={() => setInboxOpen(true)}
-          aria-label={`Inbox, ${inboxCount} thought${inboxCount === 1 ? '' : 's'}`}
+          aria-label={`Bandeja de ideas, ${inboxCount} ${inboxCount === 1 ? 'idea' : 'ideas'}`}
           className={cn(
-            'flex h-12 shrink-0 items-center gap-1.5 rounded-full border border-border/70 px-4 text-[14px] font-semibold transition active:scale-95',
-            inboxCount > 0 ? 'bg-warn-soft text-warn' : 'bg-surface text-muted',
+            'flex h-12 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition active:scale-95',
+            inboxCount > 0 ? 'bg-soft text-primary' : 'bg-surface text-muted',
           )}
         >
           <Inbox className="size-[17px]" />
-          <span className="max-sm:sr-only">Inbox</span>
+          <span className="max-sm:sr-only">Bandeja</span>
           <span className="tabular">{inboxCount}</span>
         </button>
       </div>

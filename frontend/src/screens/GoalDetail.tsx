@@ -49,7 +49,7 @@ export function GoalDetailScreen() {
   const notFound = [goal.error, progress.error].some((e) => isDataError(e) && e.code === 'NOT_FOUND')
 
   useEffect(() => {
-    if (notFound) toast.error('That goal no longer exists.')
+    if (notFound) toast.error('Esa meta ya no existe.')
   }, [notFound])
 
   if (notFound) return <Navigate to="/" replace />
@@ -74,20 +74,20 @@ function GoalDetail({ goal, progress, area }: { goal: Goal; progress: GoalProgre
             <span className="inline-flex items-center gap-1.5">
               <Emoji>{area.emoji}</Emoji>
               {area.name}
-              {archived && <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-[11px] font-semibold">Archived</span>}
+              {archived && <span className="rounded-full bg-neutral-soft px-2 py-0.5 text-[11px] font-semibold">Archivada</span>}
             </span>
           )
         }
         title={goal.title}
         actions={
-          <IconButton label="Edit goal" onClick={() => setEditing(true)}>
+          <IconButton label="Editar meta" onClick={() => setEditing(true)}>
             <Pencil className="size-[17px]" />
           </IconButton>
         }
       />
 
       {goal.why && (
-        <blockquote className="-mt-1 mb-5 border-l-2 pl-3 text-[15px] italic leading-relaxed text-muted" style={{ borderColor: color }}>
+        <blockquote className="-mt-1 mb-6 border-l-2 pl-3 text-[15px] italic leading-relaxed text-muted" style={{ borderColor: color }}>
           {goal.why}
         </blockquote>
       )}
@@ -126,13 +126,13 @@ function GoalDetail({ goal, progress, area }: { goal: Goal; progress: GoalProgre
               <li className="flex items-center gap-1.5">
                 <Flag className="size-3.5 shrink-0" aria-hidden /> {remainingLabel(goal, progress)}
               </li>
-              <li className="tabular">Plan by today: {pct(progress.expectedPercent)}</li>
+              <li className="tabular">Previsto para hoy: {pct(progress.expectedPercent)}</li>
               {progress.projectedFinish && (
                 <li className="flex items-center gap-1.5">
-                  <CalendarClock className="size-3.5 shrink-0" aria-hidden /> Finish ~{shortDate(progress.projectedFinish)}
+                  <CalendarClock className="size-3.5 shrink-0" aria-hidden /> Acabas ~{shortDate(progress.projectedFinish)}
                 </li>
               )}
-              <li>Deadline {shortDate(goal.deadline)}</li>
+              <li>Fecha límite: {shortDate(goal.deadline)}</li>
             </ul>
           </div>
         </section>
@@ -163,11 +163,11 @@ function TrendCard({ goal, color }: { goal: Goal; color: string }) {
   const trend = useGoalTrend(goal.id)
   return (
     <Card>
-      <h2 className="mb-3 text-[15px] font-semibold tracking-tight">Actual vs plan</h2>
+      <h2 className="mb-4 font-display text-[17px] font-medium tracking-tight">Real vs. previsto</h2>
       {trend.isPending ? (
         <div className="h-48 animate-shimmer rounded-2xl bg-surface-2" />
       ) : trend.isError ? (
-        <p className="text-sm text-muted">Couldn’t load the trend.</p>
+        <p className="text-sm text-muted">No se ha podido cargar la evolución.</p>
       ) : (
         <TrendChart goal={goal} points={trend.data} color={color} />
       )}
@@ -188,11 +188,11 @@ function QuickLog({ goal }: { goal: NumericGoal }) {
   async function submit(e: FormEvent) {
     e.preventDefault()
     const v = parseNumber(value)
-    if (v === null) return setErrors({ value: 'Enter a number' })
+    if (v === null) return setErrors({ value: 'Escribe un número' })
     setErrors({})
     try {
       await log.mutateAsync({ goalId: goal.id, input: { value: v, date, ...(note.trim() ? { note } : {}) } })
-      toast.success(isSum ? `Added ${v > 0 ? '+' : ''}${withUnit(v, goal.unit)}` : `Updated to ${withUnit(v, goal.unit)}`)
+      toast.success(isSum ? `Sumado ${v > 0 ? '+' : ''}${withUnit(v, goal.unit)} ✿` : `Actualizado a ${withUnit(v, goal.unit)}`)
       setValue('')
       setNote('')
       setDate(today())
@@ -204,16 +204,16 @@ function QuickLog({ goal }: { goal: NumericGoal }) {
 
   return (
     <Card>
-      <h2 className="text-[15px] font-semibold tracking-tight">{isSum ? 'Add progress' : 'Update current value'}</h2>
+      <h2 className="font-display text-[17px] font-medium tracking-tight">{isSum ? 'Apuntar progreso' : 'Actualizar el valor actual'}</h2>
       <p className="mt-0.5 text-[12.5px] text-muted">
-        {isSum ? `How much did you add? It’s added to your total.` : `What’s the value now? It replaces the previous reading.`}
+        {isSum ? '¿Cuánto has avanzado? Se suma a tu total.' : '¿Cuál es el valor ahora? Sustituye al anterior.'}
       </p>
-      <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
+      <form onSubmit={submit} className="mt-5 space-y-3" noValidate>
         <div className="flex gap-2">
           <div className="relative flex-1">
             {isSum && <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[17px] text-muted">+</span>}
             <Input
-              aria-label={isSum ? `Amount to add, in ${goal.unit}` : `Current value, in ${goal.unit}`}
+              aria-label={isSum ? `Cantidad que sumar, en ${goal.unit}` : `Valor actual, en ${goal.unit}`}
               inputMode="decimal"
               value={value}
               onChange={(e) => setValue(e.target.value)}
@@ -224,21 +224,21 @@ function QuickLog({ goal }: { goal: NumericGoal }) {
             <span className="pointer-events-none absolute right-4 top-1/2 max-w-14 -translate-y-1/2 truncate text-[15px] text-muted">{goal.unit}</span>
           </div>
           <Button type="submit" size="lg" disabled={log.isPending || !value.trim()} className="rounded-2xl">
-            {isSum ? 'Add' : 'Update'}
+            {isSum ? 'Sumar' : 'Actualizar'}
           </Button>
         </div>
         <FieldError>{errors.value}</FieldError>
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <Input
             type="date"
-            aria-label="Date"
+            aria-label="Fecha"
             value={date}
             max={today()}
             onChange={(e) => setDate(e.target.value || today())}
             aria-invalid={!!errors.date}
             className="h-10 w-[9.5rem] rounded-xl px-3 text-[15px]"
           />
-          <Input aria-label="Note (optional)" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} className="h-10 rounded-xl px-3 text-[15px]" />
+          <Input aria-label="Nota (opcional)" placeholder="Nota (opcional)" value={note} onChange={(e) => setNote(e.target.value)} className="h-10 rounded-xl px-3 text-[15px]" />
         </div>
         <FieldError>{errors.date ?? errors.note ?? errors._form}</FieldError>
       </form>
@@ -257,12 +257,12 @@ function EntriesList({ goal }: { goal: NumericGoal }) {
 
   return (
     <section>
-      <SectionTitle>{isSum ? 'Log' : 'Readings'}</SectionTitle>
+      <SectionTitle>{isSum ? 'Registros' : 'Valores'}</SectionTitle>
       <Card className="p-2">
         {entries.isPending ? (
           <LoadingState rows={2} className="p-2" />
         ) : list.length === 0 ? (
-          <p className="px-3 py-5 text-center text-sm text-muted">Nothing logged yet.</p>
+          <p className="px-3 py-5 text-center text-sm text-muted">Aún no has apuntado nada. El primer paso es el más bonito 🌸</p>
         ) : (
           <ul>
             {list.map((e) => (
@@ -277,10 +277,10 @@ function EntriesList({ goal }: { goal: NumericGoal }) {
                 </div>
                 {!e.source && (
                   <>
-                    <button type="button" aria-label="Edit entry" onClick={() => setEditing(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground">
+                    <button type="button" aria-label="Editar registro" onClick={() => setEditing(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-foreground">
                       <Pencil className="size-4" />
                     </button>
-                    <button type="button" aria-label="Delete entry" onClick={() => setDeleting(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
+                    <button type="button" aria-label="Borrar registro" onClick={() => setDeleting(e)} className="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger">
                       <Trash className="size-4" />
                     </button>
                   </>
@@ -294,9 +294,9 @@ function EntriesList({ goal }: { goal: NumericGoal }) {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title="Delete this entry?"
-        description={deleting ? `${label(deleting)} on ${shortDate(deleting.date)}` : undefined}
-        confirmLabel="Delete"
+        title="¿Borrar este registro?"
+        description={deleting ? `${label(deleting)} el ${shortDate(deleting.date)}` : undefined}
+        confirmLabel="Borrar"
         destructive
         busy={del.isPending}
         onConfirm={() => deleting && del.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
@@ -315,7 +315,7 @@ function EntrySheet({ entry, unit, onClose }: { entry: ProgressEntry; unit: stri
   async function submit(e: FormEvent) {
     e.preventDefault()
     const v = parseNumber(value)
-    if (v === null) return setErrors({ value: 'Enter a number' })
+    if (v === null) return setErrors({ value: 'Escribe un número' })
     try {
       await update.mutateAsync({ id: entry.id, patch: { value: v, date, note: note.trim() ? note : null } })
       onClose()
@@ -329,22 +329,22 @@ function EntrySheet({ entry, unit, onClose }: { entry: ProgressEntry; unit: stri
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Edit entry"
+      title="Editar registro"
       footer={
         <Button type="submit" form="entry-form" size="lg" className="w-full" disabled={update.isPending}>
-          Save
+          Guardar
         </Button>
       }
     >
       <form id="entry-form" onSubmit={submit} className="flex flex-col gap-4 pt-2" noValidate>
-        <Field label={`Value (${unit})`} htmlFor="e-value" error={errors.value}>
+        <Field label={`Valor (${unit})`} htmlFor="e-value" error={errors.value}>
           <Input id="e-value" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={!!errors.value} />
         </Field>
-        <Field label="Date" htmlFor="e-date" error={errors.date}>
+        <Field label="Fecha" htmlFor="e-date" error={errors.date}>
           <Input id="e-date" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={!!errors.date} />
         </Field>
-        <Field label="Note" htmlFor="e-note" error={errors.note}>
-          <Input id="e-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
+        <Field label="Nota" htmlFor="e-note" error={errors.note}>
+          <Input id="e-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" />
         </Field>
         <FieldError>{errors._form}</FieldError>
       </form>
@@ -391,9 +391,9 @@ function MilestoneList({ goal, color, readOnly }: { goal: MilestoneGoal; color: 
 
   return (
     <section>
-      <SectionTitle>Steps</SectionTitle>
+      <SectionTitle>Pasos</SectionTitle>
       <Card className="p-2">
-        {ms.length === 0 && <p className="px-3 py-5 text-center text-sm text-muted">No steps yet. Add the first one below.</p>}
+        {ms.length === 0 && <p className="px-3 py-5 text-center text-sm text-muted">Aún no hay pasos. Añade el primero aquí abajo.</p>}
         <ol>
           {ms.map((m, i) => {
             const done = !!m.doneAt
@@ -419,22 +419,22 @@ function MilestoneList({ goal, color, readOnly }: { goal: MilestoneGoal; color: 
                   <div className={cn('text-[15px] leading-snug', done && 'text-muted line-through decoration-muted/50')}>{m.title}</div>
                   {(m.dueDate || m.doneAt) && (
                     <div className={cn('text-[12px]', overdue ? 'font-medium text-danger' : 'text-muted')}>
-                      {done ? `Done ${relativeDay(toLocalDate(new Date(m.doneAt!)))}` : `Due ${relativeDay(m.dueDate!)}`}
+                      {done ? `Hecho · ${relativeDay(toLocalDate(new Date(m.doneAt!))).toLowerCase()}` : `Fecha: ${relativeDay(m.dueDate!).toLowerCase()}`}
                     </div>
                   )}
                 </div>
                 {!readOnly && (
                   <div className="flex shrink-0 items-center">
-                    <SmallIcon label="Move up" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>
+                    <SmallIcon label="Subir" disabled={i === 0 || reorder.isPending} onClick={() => move(i, -1)}>
                       <ChevronUp className="size-4" />
                     </SmallIcon>
-                    <SmallIcon label="Move down" disabled={i === ms.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>
+                    <SmallIcon label="Bajar" disabled={i === ms.length - 1 || reorder.isPending} onClick={() => move(i, 1)}>
                       <ChevronDown className="size-4" />
                     </SmallIcon>
-                    <SmallIcon label="Edit step" onClick={() => setEditing(m.id)}>
+                    <SmallIcon label="Editar paso" onClick={() => setEditing(m.id)}>
                       <Pencil className="size-3.5" />
                     </SmallIcon>
-                    <SmallIcon label="Remove step" danger onClick={() => remove.mutate({ goalId: goal.id, id: m.id })}>
+                    <SmallIcon label="Quitar paso" danger onClick={() => remove.mutate({ goalId: goal.id, id: m.id })}>
                       <Trash className="size-3.5" />
                     </SmallIcon>
                   </div>
@@ -444,11 +444,11 @@ function MilestoneList({ goal, color, readOnly }: { goal: MilestoneGoal; color: 
           })}
         </ol>
         {!readOnly && (
-          <form onSubmit={submit} className="mt-1 border-t border-border/70 px-2 pb-1 pt-3" noValidate>
+          <form onSubmit={submit} className="mt-2 px-2 pb-1 pt-2" noValidate>
             <div className="flex gap-2">
               <Input
-                aria-label="New step"
-                placeholder="Add a step…"
+                aria-label="Nuevo paso"
+                placeholder="Añade un paso…"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 aria-invalid={!!errors.title}
@@ -456,12 +456,12 @@ function MilestoneList({ goal, color, readOnly }: { goal: MilestoneGoal; color: 
               />
               <Input
                 type="date"
-                aria-label="Due date (optional)"
+                aria-label="Fecha (opcional)"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 className="h-11 w-[9.5rem] shrink-0 rounded-xl px-3 text-[15px]"
               />
-              <Button type="submit" size="icon" aria-label="Add step" disabled={add.isPending || !title.trim()} className="shrink-0">
+              <Button type="submit" size="icon" aria-label="Añadir paso" disabled={add.isPending || !title.trim()} className="shrink-0">
                 <Plus className="size-5" />
               </Button>
             </div>
@@ -513,23 +513,23 @@ function MilestoneSheet({ goalId, milestone, onClose }: { goalId: string; milest
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Edit step"
+      title="Editar paso"
       footer={
         <Button type="submit" form="ms-form" size="lg" className="w-full" disabled={update.isPending}>
-          Save
+          Guardar
         </Button>
       }
     >
       <form id="ms-form" onSubmit={submit} className="flex flex-col gap-4 pt-2" noValidate>
-        <Field label="Title" htmlFor="m-title" error={errors.title}>
+        <Field label="Título" htmlFor="m-title" error={errors.title}>
           <Input id="m-title" value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} />
         </Field>
-        <Field label="Due date (optional)" htmlFor="m-due" error={errors.dueDate}>
+        <Field label="Fecha (opcional)" htmlFor="m-due" error={errors.dueDate}>
           <div className="flex gap-2">
             <Input id="m-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className="flex-1" />
             {dueDate && (
               <Button type="button" variant="ghost" onClick={() => setDueDate('')}>
-                Clear
+                Quitar
               </Button>
             )}
           </div>
@@ -551,35 +551,35 @@ function GoalActions({ goal, progress }: { goal: Goal; progress: GoalProgress })
   const reached = progress.percent >= 100
 
   return (
-    <section className="mt-10 flex flex-wrap gap-2 border-t border-border/70 pt-6">
+    <section className="mt-12 flex flex-wrap gap-2">
       {goal.status === 'active' && (
-        <Button variant={reached ? 'primary' : 'soft'} onClick={() => update.mutate({ id: goal.id, patch: { status: 'done' } }, { onSuccess: () => toast.success('Marked as done 🎉') })}>
-          <CircleCheck className="size-4" /> Mark as done
+        <Button variant={reached ? 'primary' : 'soft'} onClick={() => update.mutate({ id: goal.id, patch: { status: 'done' } }, { onSuccess: () => toast.success('¡Meta cumplida! 🎉') })}>
+          <CircleCheck className="size-4" /> Marcar como hecha
         </Button>
       )}
       {goal.status === 'done' && (
         <Button variant="soft" onClick={() => update.mutate({ id: goal.id, patch: { status: 'active' } })}>
-          <RotateCcw className="size-4" /> Reopen
+          <RotateCcw className="size-4" /> Reabrir
         </Button>
       )}
       {goal.status === 'archived' ? (
-        <Button variant="soft" onClick={() => update.mutate({ id: goal.id, patch: { status: 'active' } }, { onSuccess: () => toast.success('Goal restored') })}>
-          <ArchiveArrowUp className="size-4" /> Restore
+        <Button variant="soft" onClick={() => update.mutate({ id: goal.id, patch: { status: 'active' } }, { onSuccess: () => toast.success('Meta recuperada') })}>
+          <ArchiveArrowUp className="size-4" /> Recuperar
         </Button>
       ) : (
         <Button variant="soft" disabled={archive.isPending} onClick={() => archive.mutate(goal.id, { onSuccess: () => navigate(-1) })}>
-          <Archive className="size-4" /> Archive
+          <Archive className="size-4" /> Archivar
         </Button>
       )}
       <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-        <Trash className="size-4" /> Delete
+        <Trash className="size-4" /> Borrar
       </Button>
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title="Delete this goal?"
-        description={`“${goal.title}” and all its progress will be removed. This can’t be undone. Archive it instead to keep the history.`}
-        confirmLabel="Delete"
+        title="¿Borrar esta meta?"
+        description={`Se borrarán «${goal.title}» y todo su progreso, y no se puede deshacer. Si quieres conservar el historial, mejor archívala.`}
+        confirmLabel="Borrar"
         destructive
         busy={del.isPending}
         onConfirm={() => {
