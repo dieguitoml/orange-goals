@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { daysBetween, parseLocalDate, type Dashboard } from '@backend'
 import { AreaBadge, areaStyle } from '@/components/AreaBadge'
 import { MandalaSection } from '@/components/mandala/MandalaSection'
+import { CaptureBar } from '@/components/content/CaptureBar'
+import { PipelineCard } from '@/components/content/PipelineCard'
 import { useDashboard } from '@/services/queries'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -36,6 +38,8 @@ function Overview({ dash }: { dash: Dashboard }) {
   return (
     <div className="animate-fade-up">
       <PageHeader eyebrow={headerDate.format(parseLocalDate(dash.date))} title={`Your ${YEAR}`} />
+
+      <CaptureBar inboxCount={dash.inboxCount} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <HeroRing
@@ -91,6 +95,8 @@ function Overview({ dash }: { dash: Dashboard }) {
           ))}
         </div>
       </section>
+
+      <PipelineCard counts={dash.contentCounts} />
 
       <MandalaSection />
 

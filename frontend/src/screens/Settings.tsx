@@ -3,7 +3,8 @@ import { toast } from 'sonner'
 import { ChevronDown, ChevronUp, Download, HardDrive, Monitor, Moon, Pencil, Plus, RotateCcw, Sun, Trash, Upload } from 'lucide-react'
 import { APP_VERSION, BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, SEED_AREAS, today, type Area, type BackupFile, type ImportMode } from '@backend'
 import { api, usingMock } from '@/services/backend'
-import { useAreas, useCreateArea, useDashboard, useDeleteArea, useImportData, useStorageEstimate, useUpdateArea } from '@/services/queries'
+import { useAreas, useCreateArea, useDashboard, useDeleteArea, useImportData, useSettings, useStorageEstimate, useUpdateArea, useUpdateSettings } from '@/services/queries'
+import { GoalPicker } from '@/components/content/GoalPicker'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, Input } from '@/components/ui/input'
@@ -26,6 +27,7 @@ export function SettingsScreen() {
       <PageHeader back title="Settings" />
       <Appearance />
       <AreasSection />
+      <ContentSection />
       <BackupSection />
       <StorageSection />
       <p className="pb-4 text-center text-[12px] text-muted">
@@ -50,6 +52,47 @@ function Appearance() {
           { value: 'dark', label: 'Dark', icon: <Moon className="size-4" /> },
         ]}
       />
+    </section>
+  )
+}
+
+// ── Content ──────────────────────────────────────────────────────────────
+
+function ContentSection() {
+  const settings = useSettings()
+  const update = useUpdateSettings()
+  const [error, setError] = useState<string>()
+  return (
+    <section>
+      <SectionTitle>Content</SectionTitle>
+      <Card>
+        <Field
+          label="Default goal for posts"
+          htmlFor="s-content-goal"
+          error={error}
+          hint="New content cards count toward this goal when posted. Only goals that add up can be picked."
+        >
+          <GoalPicker
+            id="s-content-goal"
+            value={settings.data?.contentGoalId ?? ''}
+            disabled={settings.isPending || update.isPending}
+            invalid={!!error}
+            onChange={(id) => {
+              setError(undefined)
+              update.mutate(
+                { contentGoalId: id || null },
+                {
+                  onSuccess: () => toast.success(id ? 'Default goal saved' : 'No default goal'),
+                  onError: (e) => {
+                    const fe = fieldErrors(e)
+                    if (fe) setError(fe.contentGoalId ?? Object.values(fe)[0])
+                  },
+                },
+              )
+            }}
+          />
+        </Field>
+      </Card>
     </section>
   )
 }

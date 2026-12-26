@@ -1,0 +1,51 @@
+import { ChevronDown } from 'lucide-react'
+import { useGoals } from '@/services/queries'
+import { isLinkableGoal } from '@/lib/content'
+import { cn } from '@/lib/utils'
+
+/**
+ * Picks a goal that posts count toward: numeric goals that add up, plus "No goal".
+ * Archived goals are listed only when already selected (they keep counting).
+ * `value` '' = no goal.
+ */
+export function GoalPicker({
+  id,
+  value,
+  onChange,
+  disabled,
+  invalid,
+  className,
+}: {
+  id?: string
+  value: string
+  onChange: (goalId: string) => void
+  disabled?: boolean
+  invalid?: boolean
+  className?: string
+}) {
+  const goals = useGoals()
+  const options = (goals.data ?? []).filter((g) => isLinkableGoal(g) && (g.status !== 'archived' || g.id === value))
+  const missing = value && goals.data && !options.some((g) => g.id === value)
+  return (
+    <div className={cn('relative', className)}>
+      <select
+        id={id}
+        value={value}
+        disabled={disabled || goals.isPending}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={invalid}
+        className="h-12 w-full appearance-none rounded-2xl border border-border bg-surface pl-4 pr-10 text-base text-foreground outline-none transition-colors focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:opacity-60 aria-[invalid=true]:border-danger"
+      >
+        <option value="">No goal</option>
+        {options.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.title}
+            {g.status === 'archived' ? ' (archived)' : ''}
+          </option>
+        ))}
+        {missing && <option value={value}>Unknown goal</option>}
+      </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
+    </div>
+  )
+}

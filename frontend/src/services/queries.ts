@@ -1,7 +1,25 @@
 /** TanStack Query bindings over the backend adapter. Screens import from here. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type { AreaInput, AreaPatch, EntryInput, EntryPatch, GoalInput, GoalPatch, GoalStatus, ImportMode, MandalaPatch, MandalaPillarPatch, MilestoneInput, MilestonePatch } from '@backend'
+import type {
+  AreaInput,
+  AreaPatch,
+  ContentInput,
+  ContentPatch,
+  ContentStage,
+  EntryInput,
+  EntryPatch,
+  GoalInput,
+  GoalPatch,
+  GoalStatus,
+  ImportMode,
+  MandalaPatch,
+  MandalaPillarPatch,
+  MilestoneInput,
+  MilestonePatch,
+  MoveContentOptions,
+  SettingsPatch,
+} from '@backend'
 import { api } from './backend'
 import { fieldErrors, toastError } from '@/lib/errors'
 
@@ -16,6 +34,11 @@ export const qk = {
   trend: (id: string) => ['trend', id] as const,
   entries: (id: string) => ['entries', id] as const,
   mandala: ['mandala'] as const,
+  content: ['content'] as const,
+  contentItem: (id: string) => ['content', id] as const,
+  topics: ['contentTopics'] as const,
+  inbox: ['inbox'] as const,
+  settings: ['settings'] as const,
   storage: ['storage'] as const,
 }
 
@@ -34,6 +57,12 @@ export const useGoalTrend = (id: string) => useQuery({ queryKey: qk.trend(id), q
 export const useEntries = (id: string, enabled = true) =>
   useQuery({ queryKey: qk.entries(id), queryFn: () => api.listEntries(id), enabled })
 export const useMandala = () => useQuery({ queryKey: qk.mandala, queryFn: () => api.getMandala() })
+export const useContent = () => useQuery({ queryKey: qk.content, queryFn: () => api.listContent() })
+export const useContentItem = (id: string | undefined) =>
+  useQuery({ queryKey: qk.contentItem(id ?? ''), queryFn: () => api.getContent(id!), enabled: !!id, retry: false })
+export const useContentTopics = () => useQuery({ queryKey: qk.topics, queryFn: () => api.listContentTopics() })
+export const useInbox = () => useQuery({ queryKey: qk.inbox, queryFn: () => api.listInbox() })
+export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() })
 export const useStorageEstimate = () => useQuery({ queryKey: qk.storage, queryFn: () => api.getStorageEstimate() })
 
 // ── Mutations ────────────────────────────────────────────────────────────
@@ -109,6 +138,36 @@ export const useUpdateMandala = () =>
 export const useUpdateMandalaPillar = () =>
   useWrite(({ index, patch }: { index: number; patch: MandalaPillarPatch }) => api.updateMandalaPillar(index, patch))
 export const useClearMandala = () => useWrite(() => api.clearMandala(), { success: 'Mandala chart deleted' })
+
+export const useCreateContent = () =>
+  useWrite(
+    async (input: ContentInput) => {
+      const item = await api.createContent(input)
+      void askPersistence()
+      return item
+    },
+    { silentValidation: true },
+  )
+export const useUpdateContent = () =>
+  useWrite(({ id, patch }: { id: string; patch: ContentPatch }) => api.updateContent(id, patch), { silentValidation: true })
+export const useMoveContent = () =>
+  useWrite(({ id, stage, options }: { id: string; stage: ContentStage; options?: MoveContentOptions }) => api.moveContent(id, stage, options))
+export const useDeleteContent = () => useWrite((id: string) => api.deleteContent(id), { success: 'Card deleted' })
+
+export const useCaptureThought = () =>
+  useWrite(
+    async (text: string) => {
+      const item = await api.captureThought(text)
+      void askPersistence()
+      return item
+    },
+    { silentValidation: true },
+  )
+export const useDeleteInboxItem = () => useWrite((id: string) => api.deleteInboxItem(id))
+export const useInboxToContent = () =>
+  useWrite(({ id, input }: { id: string; input?: Omit<ContentInput, 'title' | 'stage'> }) => api.inboxToContent(id, input), { silentValidation: true })
+
+export const useUpdateSettings = () => useWrite((patch: SettingsPatch) => api.updateSettings(patch), { silentValidation: true })
 
 export const useCreateArea = () => useWrite((input: AreaInput) => api.createArea(input), { success: 'Area added', silentValidation: true })
 export const useUpdateArea = () =>
