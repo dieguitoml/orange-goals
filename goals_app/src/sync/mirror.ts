@@ -1,4 +1,4 @@
-/** Keeps this device's content board and research equal to the shared space. Rules in core/sync. */
+/** Keeps this device's content board, research and money equal to the shared space. Rules in core/sync. */
 import type { Dexie, Table } from 'dexie';
 import { reconcileSources } from '../core/links';
 import { isReadable, planPull, planPush, sameFields, SHARED_TABLES, sharedFields, type Fields, type Rec, type SharedTable } from '../core/sync';
@@ -47,7 +47,7 @@ export type MirrorResult = 'gone' | 'unchanged' | 'changed';
  * looks empty, which must never be taken for "everything was deleted".
  */
 export async function mirror(db: GoalsDB, shared: SharedStore, realmId: string, hasAccess: () => Promise<boolean>): Promise<MirrorResult> {
-  const before = await db.transaction('r', [db.content, db.research, db.syncBase, db.meta], async () => {
+  const before = await db.transaction('r', [...SHARED_TABLES.map((t) => localTable(db, t)), db.syncBase, db.meta], async () => {
     if (!(await isCurrent(db, realmId))) return null;
     return {
       local: await eachTable((t) => readLocal(db, t)),

@@ -10,6 +10,7 @@ import { bookWant, contentWant, isLinkable, planSource, planWant, requireLinkabl
 import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
 import type { AppSettings, BackupData, Book, ContentItem, EntrySource, Goal, Mandala, MilestoneGoal, Plan, PlanState, ProgressEntry } from '../core/types';
+import { buildMovement, patchMovement, sortMovements } from '../core/money';
 import { buildResearch, patchResearch, sortResearch } from '../core/research';
 import { buildTask, patchTask, tasksOn, toggleTask } from '../core/tasks';
 import { today } from '../core/utils/dates';
@@ -59,17 +60,18 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
       books: await db.books.toArray(),
       tasks: await db.tasks.toArray(),
       research: await db.research.toArray(),
+      movements: await db.movements.toArray(),
     };
   };
 
-  const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books, db.tasks, db.research];
+  const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books, db.tasks, db.research, db.movements];
   const read = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('r', tables, fn));
   const write = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('rw', tables, fn));
 
   /** Replaces all the data with `next` (inside the caller's transaction, so all or nothing). */
   const writeAll = async (next: BackupData) => {
     await Promise.all([
-      ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books, db.tasks, db.research].map((t) => t.clear()),
+      ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books, db.tasks, db.research, db.movements].map((t) => t.clear()),
       db.meta.delete('mandala'),
     ]);
     await db.areas.bulkPut(next.areas);
@@ -83,6 +85,7 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
     await db.books.bulkPut(next.books ?? []);
     await db.tasks.bulkPut(next.tasks ?? []);
     await db.research.bulkPut(next.research ?? []);
+    await db.movements.bulkPut(next.movements ?? []);
     await db.meta.put({ key: 'settings', value: next.settings ?? {} });
     if (next.mandala) await saveMandala(next.mandala);
   };
@@ -408,6 +411,24 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
       }),
 
     getToday: (date) => read('Get today', async () => buildToday(await readAll(), date ?? today())),
+    listMovements: () => read('List movements', async () => sortMovements(await db.movements.toArray())),
+    createMovement: (input) =>
+      write('Create movement', async () => {
+        const item = buildMovement(input, await readSettings());
+        await db.movements.put(item);
+        return item;
+      }),
+    updateMovement: (id, patch) =>
+      write('Update movement', async () => {
+        const item = patchMovement(ops.requireFound(await db.movements.get(id), 'Movement', id), patch);
+        await db.movements.put(item);
+        return item;
+      }),
+    deleteMovement: (id) =>
+      write('Delete movement', async () => {
+        ops.requireFound(await db.movements.get(id), 'Movement', id);
+        await db.movements.delete(id);
+      }),
     listResearch: () => read('List research', async () => sortResearch(await db.research.toArray())),
     createResearch: (input) =>
       write('Create research', async () => {

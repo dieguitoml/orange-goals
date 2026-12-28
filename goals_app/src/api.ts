@@ -9,6 +9,9 @@ import type {
   Task,
   TaskInput,
   TaskPatch,
+  Movement,
+  MovementInput,
+  MovementPatch,
   Research,
   ResearchInput,
   ResearchPatch,
@@ -177,6 +180,13 @@ export interface GoalsBackend {
   createResearch(input: ResearchInput): Promise<Research>;
   updateResearch(id: string, patch: ResearchPatch): Promise<Research>;
   deleteResearch(id: string): Promise<void>;
+
+  // ---- Money ----
+  /** Latest day first. Totals: `summarizeMoney`. */
+  listMovements(): Promise<Movement[]>;
+  createMovement(input: MovementInput): Promise<Movement>;
+  updateMovement(id: string, patch: MovementPatch): Promise<Movement>;
+  deleteMovement(id: string): Promise<void>;
 
   // ---- Today ----
   getToday(date?: LocalDate): Promise<Today>;

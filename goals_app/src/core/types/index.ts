@@ -8,3 +8,4 @@ export * from './calendar';
 export * from './books';
 export * from './tasks';
 export * from './research';
+export * from './money';

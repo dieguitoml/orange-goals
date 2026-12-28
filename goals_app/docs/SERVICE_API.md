@@ -178,6 +178,17 @@ Only numeric goals with `aggregation: 'sum'` can be linked (otherwise `VALIDATIO
 | `deleteContent(id)` | Also removes its +1. |
 | `listContentTopics()` | Distinct topics in use (case-insensitive), alphabetical. Seed the chips with Fitness / Food / Lifestyle when it's empty. |
 
+## Money
+
+Income and expenses, shared like the content board. Amounts are whole cents and always positive; `type` (`'expense'` or `'income'`) gives the direction.
+
+| Call | Notes |
+| --- | --- |
+| `listMovements()` | Latest day first. |
+| `createMovement({ type, amount, category, date?, note?, author? })` | `category` is one of `MOVEMENT_CATEGORIES[type]`. `date` defaults to today and `author` (who paid or received it) to `settings.me`. |
+| `updateMovement(id, patch)`, `deleteMovement(id)` | `null` clears a field. A new `type` needs a category of that type. |
+| `summarizeMoney(movements, period?)` | Pure. `{ income, expense, balance, byCategory }` for a year (`'2027'`) or month (`'2027-03'`). |
+
 ## Research
 
 Notes about content, usually an answer from Claude: `{ title, body?, link?, author? }`. `body` is Markdown, up to 30,000 characters. `link` must be http or https.
@@ -291,7 +302,7 @@ Clearing the browser's site data deletes the goals, so remind the user to export
 
 ## Sharing
 
-`sharing` (optional, separate from `backend`) shares the content board and the research notes with one other person through [Dexie Cloud](https://dexie.org/cloud). Everything else stays on the device. Nothing is contacted until someone signs in.
+`sharing` (optional, separate from `backend`) shares the content board, the research notes, and income and expenses with one other person through [Dexie Cloud](https://dexie.org/cloud). Everything else stays on the device. Nothing is contacted until someone signs in.
 
 | Function | Notes |
 |---|---|
@@ -308,9 +319,9 @@ How it works: the app keeps using its own database. `src/sync/mirror.ts` compare
 
 - Edits to different fields of a card are both kept. For the same field, the latest edit wins. Deleting wins over editing.
 - `goalId` is never shared, so a card only counts toward the goal of whoever linked it.
-- **A new field in `contentSchema` or `researchSchema` is shared automatically.** If it must stay private, add it to `PRIVATE_FIELDS`; if it only makes sense together with others, add it to `GROUPS`.
+- **A new field in `contentSchema`, `researchSchema` or `movementSchema` is shared automatically.** If it must stay private, add it to `PRIVATE_FIELDS`; if it only makes sense together with others, add it to `GROUPS`.
 - The calendar was shared in the first version. Plans still in a space are ignored and must not be deleted while someone may use that version, which would delete them from its device.
-- Research travels in the shared `content` table with `kind: 'research'`, because people already sharing only have permission for that table.
+- Research travels in the shared `content` table with `kind: 'research'`, and money with `kind: 'movements'`, because people already sharing only have permission for that table.
 - Records a device cannot read (made by a newer version of the app) are left alone until it updates.
 
 The database address in `src/index.ts` is public. Its key file must never be committed. Accounts, allowed sites and who may sign in are managed at https://manager.dexie.cloud.

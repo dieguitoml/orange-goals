@@ -1,11 +1,11 @@
 import Dexie, { type Table } from 'dexie';
 import type { StorageEstimate } from '../api';
 import { DEFAULT_DB_NAME } from '../core/constants';
-import type { Area, Book, ContentItem, DailyPriorities, Goal, InboxItem, Plan, PlanState, ProgressEntry, Research, Task } from '../core/types';
+import type { Area, Book, ContentItem, DailyPriorities, Goal, InboxItem, Movement, Plan, PlanState, ProgressEntry, Research, Task } from '../core/types';
 
 /**
  * The browser's IndexedDB is the app's storage: it is a static site without a server. The
- * content board and research can also be mirrored in a shared space (src/sync), but this database stays the one the app uses.
+ * content board, research and money can also be mirrored in a shared space (src/sync), but this database stays the one the app uses.
  * NEVER edit a published schema version; add `this.version(n + 1)` with an upgrade instead.
  */
 export class GoalsDB extends Dexie {
@@ -21,6 +21,7 @@ export class GoalsDB extends Dexie {
   books!: Table<Book, string>;
   tasks!: Table<Task, string>;
   research!: Table<Research, string>;
+  movements!: Table<Movement, string>;
   /** Sharing: each shared record as it was when this device last matched the shared space. */
   syncBase!: Table<{ table: string; id: string; fields: Record<string, unknown> }, [string, string]>;
 
@@ -46,6 +47,8 @@ export class GoalsDB extends Dexie {
       .upgrade((tx) => tx.table('syncBase').where('table').anyOf('plans', 'planStates').delete());
     // v7: research notes, shared like the content board.
     this.version(7).stores({ research: 'id' });
+    // v8: income and expenses, shared like the content board.
+    this.version(8).stores({ movements: 'id' });
   }
 }
 
