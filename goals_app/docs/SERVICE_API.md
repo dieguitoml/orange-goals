@@ -157,7 +157,8 @@ If that day is already checked in, no second check-in is written. Recent activit
 
 ## Content board
 
-Cards move **Idea → To record → To edit → Ready → Posted** (`ContentStage`: `idea`, `toRecord`, `toEdit`, `ready`, `posted`).
+Cards move **Idea → To record → To edit → Ready → Posted** (`CONTENT_STAGES`: `idea`, `toRecord`, `toEdit`, `ready`, `posted`).
+A sixth stage, `discarded`, holds ideas set aside. It is not a column of the board: `moveContent` puts cards in it and takes them back.
 Each card has a `title`, a `format` (`reel` (default), `carousel`, `story`, `post`), an optional free-text `topic`, and
 optional `hook`, `script`, `shotList` and `notes`. `author` is the name of whose idea it is.
 

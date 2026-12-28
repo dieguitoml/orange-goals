@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Trash } from 'lucide-react'
+import { Archive, Trash } from 'lucide-react'
 import { today, type ContentFormat, type ContentItem, type ContentStage } from '@backend'
 import { useContentTopics, useCreateContent, useDeleteContent, useGoals, useMoveContent, useSettings, useUpdateContent } from '@/services/queries'
 import { Sheet } from '@/components/ui/sheet'
@@ -106,7 +106,8 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
       {
         onSuccess: (moved) => {
           const g = goalTitle(moved.goalId)
-          if (stage === 'posted') toast.success(g ? `¡Publicado! 🎉 +1 → ${g}` : '¡Publicado! 🎉')
+          if (stage === 'discarded') toast.success('Guardada en Ideas descartadas')
+          else if (stage === 'posted') toast.success(g ? `¡Publicado! 🎉 +1 → ${g}` : '¡Publicado! 🎉')
           else if (item.stage === 'posted' && g) toast.success(`Movida a ${STAGE_META[stage].label} · −1 en ${g}`)
           else toast.success(`Movida a ${STAGE_META[stage].label}`)
         },
@@ -240,9 +241,23 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
               })}
             </div>
           </div>
-          <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-            <Trash className="size-4" /> Borrar tarjeta
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {item.stage !== 'discarded' && (
+              <Button
+                variant="outline"
+                disabled={move.isPending}
+                onClick={() => {
+                  onClose()
+                  moveTo('discarded')
+                }}
+              >
+                <Archive className="size-4" /> Descartar
+              </Button>
+            )}
+            <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+              <Trash className="size-4" /> Borrar tarjeta
+            </Button>
+          </div>
           <ConfirmDialog
             open={confirmDelete}
             onOpenChange={setConfirmDelete}

@@ -1,19 +1,20 @@
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import type { ContentItem, ContentStage } from '@backend'
+import type { BoardStage, ContentItem } from '@backend'
 import { useContent, useGoals } from '@/services/queries'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { WhoAmI } from '@/components/content/Author'
 import { ContentCard } from '@/components/content/ContentCard'
+import { Discarded } from '@/components/content/Discarded'
 import { ContentSheet } from '@/components/content/ContentSheet'
 import { areaStyle } from '@/components/AreaBadge'
 import { CONTENT_STAGES, STAGE_META } from '@/lib/content'
 import { Emoji } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
 
-const EMPTY_HINT: Record<ContentStage, string> = {
+const EMPTY_HINT: Record<BoardStage, string> = {
   idea: 'Toca «Nueva idea» o apunta algo desde Hoy.',
   toRecord: 'Nada esperando a la cámara.',
   toEdit: 'Nada que editar por ahora.',
@@ -21,7 +22,7 @@ const EMPTY_HINT: Record<ContentStage, string> = {
   posted: 'Aquí irá lo que publiques.',
 }
 
-const isStage = (s: string | null): s is ContentStage => !!s && (CONTENT_STAGES as readonly string[]).includes(s)
+const isStage = (s: string | null): s is BoardStage => !!s && (CONTENT_STAGES as readonly string[]).includes(s)
 
 /**
  * The content board. URL params: `stage` (the column shown on a phone), `card` (open a card's
@@ -31,16 +32,17 @@ export function ContentScreen() {
   const content = useContent()
   const goals = useGoals()
   const [params, setParams] = useSearchParams()
-  const stage: ContentStage = isStage(params.get('stage')) ? (params.get('stage') as ContentStage) : 'idea'
+  const stage: BoardStage = isStage(params.get('stage')) ? (params.get('stage') as BoardStage) : 'idea'
   const cardId = params.get('card')
   const creating = params.get('new') === '1'
 
   const columns = useMemo(() => {
-    const by = Object.fromEntries(CONTENT_STAGES.map((s) => [s, [] as ContentItem[]])) as Record<ContentStage, ContentItem[]>
-    for (const c of content.data ?? []) by[c.stage].push(c)
+    const by = Object.fromEntries(CONTENT_STAGES.map((s) => [s, [] as ContentItem[]])) as Record<BoardStage, ContentItem[]>
+    for (const c of content.data ?? []) if (c.stage !== 'discarded') by[c.stage].push(c)
     return by
   }, [content.data])
   const goalTitle = useMemo(() => new Map(goals.data?.map((g) => [g.id, g.title])), [goals.data])
+  const discarded = useMemo(() => (content.data ?? []).filter((c) => c.stage === 'discarded').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), [content.data])
   const openItem = cardId ? content.data?.find((c) => c.id === cardId) : undefined
 
   const setParam = (changes: Record<string, string | null>) =>
@@ -69,7 +71,7 @@ export function ContentScreen() {
   if (content.isError) return <ErrorState error={content.error} onRetry={() => void content.refetch()} />
 
   const total = content.data.length
-  const column = (s: ContentStage) => (
+  const column = (s: BoardStage) => (
     <ul className="space-y-2.5">
       {columns[s].map((c, i) => (
         <li key={c.id}>
@@ -155,6 +157,8 @@ export function ContentScreen() {
           </div>
         </>
       )}
+
+      {discarded.length > 0 && <Discarded items={discarded} onOpen={(id) => setParam({ card: id, new: null })} />}
 
       {openItem && <ContentSheet key={openItem.id} item={openItem} onClose={() => setParam({ card: null })} />}
       {creating && (

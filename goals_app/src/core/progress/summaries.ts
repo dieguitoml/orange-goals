@@ -1,5 +1,5 @@
 import { RECENT_ACTIVITY_LIMIT, UPCOMING_MILESTONE_DAYS } from '../constants';
-import { CONTENT_STAGES, type ActivityItem, type Area, type AreaSummary, type BackupData, type ContentStage, type Dashboard, type Goal, type GoalWithProgress, type LocalDate, type ProgressEntry, type UpcomingMilestone } from '../types';
+import { ALL_CONTENT_STAGES, type ActivityItem, type Area, type AreaSummary, type BackupData, type ContentStage, type Dashboard, type Goal, type GoalWithProgress, type LocalDate, type ProgressEntry, type UpcomingMilestone } from '../types';
 import { sortAreas, sortGoals } from '../goals';
 import { daysBetween, today } from '../utils/dates';
 import { localDateSchema } from '../validation';
@@ -63,7 +63,7 @@ export function buildDashboard({ areas, goals, entries, content = [], inbox = []
       .flatMap(activity)
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, RECENT_ACTIVITY_LIMIT),
-    contentCounts: Object.fromEntries(CONTENT_STAGES.map((stage) => [stage, content.filter((c) => c.stage === stage).length])) as Record<ContentStage, number>,
+    contentCounts: Object.fromEntries(ALL_CONTENT_STAGES.map((stage) => [stage, content.filter((c) => c.stage === stage).length])) as Record<ContentStage, number>,
     inboxCount: inbox.length,
   };
 }

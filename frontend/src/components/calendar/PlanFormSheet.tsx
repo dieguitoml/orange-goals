@@ -41,7 +41,7 @@ export function PlanFormSheet({ plan, defaultDate, onClose }: { plan?: Plan; def
   const [confirmDelete, setConfirmDelete] = useState(false)
   const busy = create.isPending || update.isPending
 
-  const cards = (content.data ?? []).filter((c) => c.stage !== 'posted' || c.id === contentId)
+  const cards = (content.data ?? []).filter((c) => (c.stage !== 'posted' && c.stage !== 'discarded') || c.id === contentId)
 
   async function submit(e: FormEvent) {
     e.preventDefault()

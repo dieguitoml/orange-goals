@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, CONTENT_FORMATS, CONTENT_STAGES, MANDALA_SIZE, PLAN_TYPES, BOOK_STATUSES } from '../types';
+import { BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, ALL_CONTENT_STAGES, CONTENT_FORMATS, MANDALA_SIZE, PLAN_TYPES, BOOK_STATUSES } from '../types';
 import { isValidLocalDate } from '../utils/dates';
 
 /** Zod schemas mirroring the exported interfaces. Used at every trust boundary. */
@@ -87,7 +87,7 @@ export const entrySchema = z.object({
 const personSchema = z.string().trim().min(1).max(40);
 const longTextSchema = z.string().trim().max(5000);
 const topicSchema = z.string().trim().min(1).max(40);
-export const contentStageSchema = z.enum(CONTENT_STAGES);
+export const contentStageSchema = z.enum(ALL_CONTENT_STAGES);
 export const contentFormatSchema = z.enum(CONTENT_FORMATS);
 export const contentSchema = z
   .object({

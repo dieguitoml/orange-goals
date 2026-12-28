@@ -1,12 +1,12 @@
 /** Pure rules for the content board and the capture inbox, shared by both backends. */
-import { CONTENT_STAGES, type AppSettings, type ContentInput, type ContentItem, type ContentPatch, type ContentStage, type InboxItem, type MoveContentOptions, type SettingsPatch } from '../types';
+import { ALL_CONTENT_STAGES, type AppSettings, type ContentInput, type ContentItem, type ContentPatch, type ContentStage, type InboxItem, type MoveContentOptions, type SettingsPatch } from '../types';
 import { nowIso, today } from '../utils/dates';
 import { DataError } from '../utils/errors';
 import { createId } from '../utils/ids';
 import { assertNotFutureSource } from '../links';
 import { captureTextSchema, contentInputSchema, contentPatchSchema, contentSchema, inboxItemSchema, moveContentOptionsSchema, settingsPatchSchema, settingsSchema } from '../validation';
 
-const stageIndex = (s: ContentStage) => CONTENT_STAGES.indexOf(s);
+const stageIndex = (s: ContentStage) => ALL_CONTENT_STAGES.indexOf(s);
 
 /** Board order: by stage, then position. */
 export const sortContent = (items: ContentItem[]): ContentItem[] =>
