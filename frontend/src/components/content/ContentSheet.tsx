@@ -12,6 +12,8 @@ import { CONTENT_FORMATS, CONTENT_STAGES, FORMAT_LABEL, SEED_TOPICS, STAGE_META 
 import { fieldErrors } from '@/lib/errors'
 import { Emoji } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
+import { useSharing } from '@/components/sharing/useSharing'
+import { PersonPicker } from './Author'
 import { GoalPicker } from './GoalPicker'
 
 const orNull = (s: string) => (s.trim() ? s : null)
@@ -40,6 +42,10 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
   const [notes, setNotes] = useState(item?.notes ?? '')
   // undefined = untouched: a new card then takes the default goal from settings.
   const [goalChoice, setGoalChoice] = useState<string | undefined>(item ? (item.goalId ?? '') : undefined)
+  // undefined = untouched: a new card then takes whoever uses this device.
+  const [authorChoice, setAuthor] = useState(item?.author)
+  const shared = useSharing()?.phase === 'sharing'
+  const author = authorChoice ?? (item ? undefined : settings.data?.me)
   const [postedDate, setPostedDate] = useState(item?.postedDate ?? today())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -66,6 +72,7 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
             shotList: orNull(shotList),
             notes: orNull(notes),
             goalId: goalValue || null,
+            author: author ?? null,
             ...(posted ? { postedDate } : {}),
           },
         })
@@ -80,6 +87,7 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
           script: orUndef(script),
           shotList: orUndef(shotList),
           notes: orUndef(notes),
+          author,
           ...(goalChoice !== undefined ? { goalId: goalChoice || null } : {}),
         })
         toast.success('Idea añadida 💡')
@@ -130,6 +138,13 @@ export function ContentSheet({ item, onClose }: { item?: ContentItem; onClose: (
             autoFocus={!editing}
           />
         </Field>
+
+        {(shared || author) && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-medium text-muted">Idea de</span>
+            <PersonPicker label="Idea de" value={author} onChange={setAuthor} />
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-muted">Formato</span>

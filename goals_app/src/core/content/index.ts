@@ -22,7 +22,7 @@ function withoutNulls<T extends object>(record: T, patch: object): T {
 }
 
 export function buildContent(input: ContentInput, settings: AppSettings, all: ContentItem[]): ContentItem {
-  const { goalId, stage = 'idea', format = 'reel', ...rest } = contentInputSchema.parse(input);
+  const { goalId, author = settings.me, stage = 'idea', format = 'reel', ...rest } = contentInputSchema.parse(input);
   const linked = goalId === null ? undefined : (goalId ?? settings.contentGoalId);
   const now = nowIso();
   return contentSchema.parse({
@@ -30,6 +30,7 @@ export function buildContent(input: ContentInput, settings: AppSettings, all: Co
     id: createId('content'),
     format,
     stage,
+    ...(author ? { author } : {}),
     ...(linked ? { goalId: linked } : {}),
     order: all.filter((c) => c.stage === stage).length,
     createdAt: now,

@@ -159,7 +159,7 @@ If that day is already checked in, no second check-in is written. Recent activit
 
 Cards move **Idea → To record → To edit → Ready → Posted** (`ContentStage`: `idea`, `toRecord`, `toEdit`, `ready`, `posted`).
 Each card has a `title`, a `format` (`reel` (default), `carousel`, `story`, `post`), an optional free-text `topic`, and
-optional `hook`, `script`, `shotList` and `notes`.
+optional `hook`, `script`, `shotList` and `notes`. `author` is the name of whose idea it is.
 
 **Posting counts toward a goal.** A card with a `goalId` adds **+1** to that goal when it moves into Posted, dated
 `postedDate` (default today, never in the future). Moving it out of Posted, unlinking it or deleting it removes the +1.
@@ -171,7 +171,7 @@ Only numeric goals with `aggregation: 'sum'` can be linked (otherwise `VALIDATIO
 |---|---|
 | `listContent({ stage? })` | Board order: by stage, then `order`. |
 | `getContent(id)` | |
-| `createContent({ title, format?, topic?, stage?, hook?, script?, shotList?, notes?, goalId? })` | Appended to its column (default `idea`; `posted` isn't allowed here). `goalId` defaults to `settings.contentGoalId`, and `null` opts out. |
+| `createContent({ title, format?, topic?, stage?, hook?, script?, shotList?, notes?, author?, goalId? })` | Appended to its column (default `idea`; `posted` isn't allowed here). `goalId` defaults to `settings.contentGoalId` and `author` to `settings.me`; `null` opts out. |
 | `updateContent(id, patch)` | `null` clears a field. `postedDate` only applies to posted cards. Stage and order change only through `moveContent`. |
 | `moveContent(id, stage, { index?, postedDate? })` | One-tap "next stage", drag-and-drop, or reorder within a column (same stage plus `index`). Returns the moved card. |
 | `deleteContent(id)` | Also removes its +1. |
@@ -257,8 +257,8 @@ Book +1s carry `source: { type: 'book', id }` and are read-only, like card and p
 
 | Function | |
 |---|---|
-| `getSettings()` | `{ contentGoalId?, readingGoalId? }` |
-| `updateSettings({ contentGoalId?, readingGoalId? })` | The default goals for new cards and new books (`null` clears). They must be linkable. Deleting the goal clears the setting. |
+| `getSettings()` | `{ contentGoalId?, readingGoalId?, me? }` |
+| `updateSettings({ contentGoalId?, readingGoalId?, me? })` | The default goals for new cards and new books (`null` clears). They must be linkable. Deleting the goal clears the setting. `me` is the name of the person using this device. |
 
 A goal that cards count toward can't stop being linkable (`updateGoal` → `CONFLICT`). Deleting it leaves its cards
 in place, unlinked.
@@ -290,6 +290,7 @@ Clearing the browser's site data deletes the goals, so remind the user to export
 | `signIn(email)`, `signOut()` | Sign-in asks for an emailed code through `state.prompt`. Closing it rejects `signIn`. |
 | `invite(email)`, `accept(id)`, `reject(id)` | Connecting removes the example data and combines both people's cards. |
 | `resume()` | Connects another device of the same person (`state.existing`). |
+| `signCards(name, previous?)` | Puts `name` as author on the shared cards this person added. |
 | `stop()` | Ends sharing. Both keep a copy of everything. |
 
 How it works: the app keeps using its own database. `src/sync/mirror.ts` compares it with a shared copy and moves changes both ways, following the rules in `src/core/sync`:
