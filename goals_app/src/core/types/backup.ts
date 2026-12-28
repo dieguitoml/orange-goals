@@ -3,6 +3,7 @@ import type { Book } from './books';
 import type { DailyPriorities, Plan, PlanState } from './calendar';
 import type { AppSettings, ContentItem, InboxItem } from './content';
 import type { Mandala } from './mandala';
+import type { Task } from './tasks';
 
 export const BACKUP_FORMAT = 'goals-app-backup';
 export const BACKUP_SCHEMA_VERSION = 1;
@@ -21,6 +22,7 @@ export interface BackupData {
   planStates?: PlanState[];
   priorities?: DailyPriorities[];
   books?: Book[];
+  tasks?: Task[];
 }
 
 export interface BackupFile {
@@ -51,4 +53,5 @@ export interface ImportResult {
   planStates: ImportCounts;
   priorities: ImportCounts;
   books: ImportCounts;
+  tasks: ImportCounts;
 }

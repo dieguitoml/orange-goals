@@ -15,7 +15,7 @@ interface Device {
   sync: () => ReturnType<typeof mirror>;
 }
 
-describe('sharing content and calendar', () => {
+describe('sharing the content board', () => {
   let shared: SharedStore;
   let access: boolean;
   let ana: Device;
@@ -35,10 +35,8 @@ describe('sharing content and calendar', () => {
   };
   const later = () => vi.setSystemTime(Date.now() + 60_000);
   const board = async (d: Device) => (await d.api.listContent()).map(({ goalId: _g, ...c }) => c);
-  const plans = async (d: Device) => (await d.api.listPlans('2027-01-01', '2027-12-31')).map(({ plan: { goalId: _g, ...plan }, ...o }) => ({ ...o, plan }));
   const expectEqual = async () => {
     expect(await board(ana)).toEqual(await board(bea));
-    expect(await plans(ana)).toEqual(await plans(bea));
   };
 
   beforeEach(async () => {
@@ -58,35 +56,24 @@ describe('sharing content and calendar', () => {
     await ana.api.createContent({ title: 'Ana 2' });
     later();
     await bea.api.createContent({ title: 'Bea 1' });
-    await bea.api.createPlan({ title: 'Cena', date: '2027-07-10', time: '21:00' });
     await settle();
     expect((await board(ana)).map((c) => c.title).sort()).toEqual(['Ana 1', 'Ana 2', 'Bea 1']);
-    expect(await plans(ana)).toHaveLength(1);
     await expectEqual();
   });
 
-  it('passes on edits, cleared fields, moves, ticks and deletions', async () => {
+  it('passes on edits, cleared fields, moves and deletions', async () => {
     const card = await ana.api.createContent({ title: 'Reel', notes: 'Con música' });
-    const plan = await ana.api.createPlan({ title: 'Gym', date: '2027-06-01', type: 'gym', repeat: { weekdays: [3, 5] } });
     await settle();
     later();
     await bea.api.updateContent(card.id, { title: 'Reel nuevo', notes: null });
     await bea.api.moveContent(card.id, 'toRecord');
-    await bea.api.togglePlanDone(plan.id, '2027-07-02');
     await settle();
     expect(await ana.api.getContent(card.id)).toMatchObject({ title: 'Reel nuevo', stage: 'toRecord' });
     expect(await ana.api.getContent(card.id)).not.toHaveProperty('notes');
-    expect((await ana.api.listPlans('2027-07-02', '2027-07-02'))[0]).toMatchObject({ done: true });
     later();
-    await ana.api.togglePlanDone(plan.id, '2027-07-02');
     await ana.api.deleteContent(card.id);
     await settle();
-    expect((await bea.api.listPlans('2027-07-02', '2027-07-02'))[0]).toMatchObject({ done: false });
     expect(await bea.api.listContent()).toEqual([]);
-    await ana.api.deletePlan(plan.id);
-    await settle();
-    expect(await plans(bea)).toEqual([]);
-    expect(await shared.table('planStates').count()).toBe(0);
   });
 
   it('keeps both edits when they touch different things on the same card', async () => {
@@ -134,7 +121,13 @@ describe('sharing content and calendar', () => {
     await ana.api.captureThought('Privado');
     await ana.api.setPriority('2027-07-02', 0, 'Privado');
     await ana.api.updateMandala({ goal: 'Privado' });
+    await ana.api.createTask({ title: 'Privado' });
+    const plan = await ana.api.createPlan({ title: 'Privado', date: '2027-07-02' });
+    await ana.api.togglePlanDone(plan.id, '2027-07-02');
     await settle();
+    expect(await bea.api.listTasks()).toEqual([]);
+    expect(await bea.api.listPlans('2027-07-01', '2027-07-31')).toEqual([]);
+    expect(await shared.table('plans').count()).toBe(0);
     expect(await bea.api.listInbox()).toEqual([]);
     expect((await bea.api.getPriorities('2027-07-02')).slots).toEqual([null, null, null]);
     expect(await bea.api.getMandala()).toBeNull();
@@ -205,11 +198,35 @@ describe('sharing content and calendar', () => {
     await ana.api.importData(backup, { mode: 'replace' });
   });
 
+  it('leaves plans from when the calendar was shared alone, here and in the space', async () => {
+    const plan = await ana.api.createPlan({ title: 'Cena', date: '2027-07-10' });
+    const { goalId: _g, ...row } = plan;
+    await shared.table('plans').put({ ...row, key: `gs_${REALM}_${plan.id}`, realmId: REALM });
+    await shared.table('plans').put({ ...row, id: 'other', key: `gs_${REALM}_other`, realmId: REALM });
+    await settle();
+    expect(await ana.api.listPlans('2027-07-10', '2027-07-10')).toHaveLength(1);
+    expect(await bea.api.listPlans('2027-07-10', '2027-07-10')).toEqual([]);
+    await ana.api.deletePlan(plan.id);
+    await settle();
+    expect(await shared.table('plans').count()).toBe(2);
+  });
+
+  it('unlinks a private plan when the other person deletes its card', async () => {
+    const card = await ana.api.createContent({ title: 'Reel' });
+    const plan = await ana.api.createPlan({ title: 'Grabar', date: '2027-07-10', contentId: card.id });
+    await settle();
+    await bea.api.deleteContent(card.id);
+    await settle();
+    expect(await ana.api.getPlan(plan.id)).not.toHaveProperty('contentId');
+  });
+
   it('keeps fields that depend on each other together', () => {
-    const base = { title: 'Cena', date: '2027-07-10', time: '20:00', endTime: '22:00', type: 'date', createdAt: 'x', updatedAt: '2027-01-01T00:00:00.000Z' };
-    const local = { ...base, endTime: '21:00', updatedAt: '2027-01-02T00:00:00.000Z' };
-    const other = { ...base, time: '21:30', updatedAt: '2027-01-03T00:00:00.000Z' };
-    expect(merge('plans', base, local, other)).toMatchObject({ time: '21:30', endTime: '22:00' });
-    expect(sharedFields('plans', { ...base, goalId: 'g', id: 'p' })).toEqual(base);
+    const base = { title: 'Reel', format: 'reel', stage: 'ready', order: 0, createdAt: 'x', updatedAt: '2027-01-01T00:00:00.000Z' };
+    const local = { ...base, stage: 'posted', postedDate: '2027-01-02', updatedAt: '2027-01-02T00:00:00.000Z' };
+    const other = { ...base, order: 3, title: 'Otro', updatedAt: '2027-01-03T00:00:00.000Z' };
+    const merged = merge('content', base, local, other);
+    expect(merged).toMatchObject({ stage: 'ready', order: 3, title: 'Otro' });
+    expect(merged).not.toHaveProperty('postedDate');
+    expect(sharedFields('content', { ...base, goalId: 'g', id: 'c' })).toEqual(base);
   });
 });

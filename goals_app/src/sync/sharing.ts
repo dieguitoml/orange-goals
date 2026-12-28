@@ -1,5 +1,5 @@
 /**
- * Sharing the content board and the calendar with one other person: signing in, inviting, and
+ * Sharing the content board with one other person: signing in, inviting, and
  * keeping the mirror running. The screens read `getState()` and call the actions.
  */
 import { liveQuery } from 'dexie';
@@ -46,7 +46,7 @@ export interface Sharing {
   start: () => Promise<void>;
   signIn: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
-  /** Creates the shared space with this device's content and calendar, and invites someone. */
+  /** Creates the shared space with this device's content board, and invites someone. */
   invite: (email: string) => Promise<void>;
   accept: (inviteId: string) => Promise<void>;
   reject: (inviteId: string) => Promise<void>;
@@ -173,9 +173,9 @@ export function createSharing(db: GoalsDB, backend: Pick<GoalsBackend, 'clearDem
   // ── What the screens see ─────────────────────────────────────────────────
   const watch = (c: SharedDB) => {
     const onData = { next: () => schedule(), error: (e: unknown) => console.warn('Sharing:', e) };
-    liveQuery(() => Promise.all([db.content.toArray(), db.plans.toArray(), db.planStates.toArray(), db.meta.get(SHARING_META_KEY)])).subscribe(onData);
+    liveQuery(() => Promise.all([db.content.toArray(), db.meta.get(SHARING_META_KEY)])).subscribe(onData);
     liveQuery(() =>
-      Promise.all([c.content.toArray(), c.plans.toArray(), c.planStates.toArray(), c.members.toArray(), c.accessible()]),
+      Promise.all([c.content.toArray(), c.members.toArray(), c.accessible()]),
     ).subscribe(onData);
     c.cloud.currentUser.subscribe(() => schedule());
     c.cloud.syncState.subscribe(() => void update());
@@ -311,7 +311,7 @@ export function createSharing(db: GoalsDB, backend: Pick<GoalsBackend, 'clearDem
       if (await connected()) throw new DataError('CONFLICT', 'Already sharing');
       await leaveAll(c); // leftovers of an earlier attempt
       const realmId = await c.realms.add({ name: 'Metas' } as never);
-      const add = () => c.members.add({ realmId, email, invite: true, permissions: { manage: ['content', 'plans', 'planStates'] } } as never);
+      const add = () => c.members.add({ realmId, email, invite: true, permissions: { manage: ['content'] } } as never);
       await add();
       await online(push(c));
       await until(c, async () => (await c.accessible()).includes(realmId));

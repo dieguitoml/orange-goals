@@ -1,3 +1,4 @@
+import type { Task } from './tasks';
 import type { ContentItem } from './content';
 import type { IsoTimestamp, LocalDate } from './domain';
 import type { GoalWithProgress, UpcomingMilestone } from './progress';
@@ -92,6 +93,8 @@ export interface Today {
   priorities: (PriorityItem | null)[];
   /** Yesterday's priorities that weren't done, to carry over with one tap. */
   carryOver: PriorityItem[];
+  /** Daily tasks and those still to do; done on this day when `doneDate === date`. */
+  tasks: Task[];
   contentToRecord: ContentItem[];
   contentToEdit: ContentItem[];
   /** Open milestones of active goals due today or overdue. */

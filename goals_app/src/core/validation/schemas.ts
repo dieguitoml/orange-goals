@@ -171,6 +171,15 @@ export const planStateSchema = z.object({ id: idSchema, planId: idSchema, date: 
 const priorityItemSchema = z.object({ id: idSchema, text: z.string().trim().min(1, 'Required').max(200), doneAt: isoTimestampSchema.optional() });
 export const dailyPrioritiesSchema = z.object({ date: localDateSchema, slots: z.array(priorityItemSchema.nullable()).length(3) });
 
+export const taskSchema = z.object({
+  id: idSchema,
+  title: titleSchema,
+  daily: z.boolean(),
+  doneDate: localDateSchema.optional(),
+  createdAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+});
+
 // ---- Inputs (strict: a misspelled field is an error, not silently ignored) ----
 
 export const areaInputSchema = z.strictObject({ ...areaSchema.omit({ id: true }).shape, order: orderSchema.optional() });
@@ -298,6 +307,8 @@ export const planPatchSchema = z.strictObject({
 export const planRangeSchema = z.strictObject({ start: localDateSchema, end: localDateSchema });
 export const prioritySlotSchema = z.number().int().min(0).max(2);
 export const priorityTextSchema = z.string().trim().min(1, 'Required').max(200);
+export const taskInputSchema = z.strictObject({ title: titleSchema, daily: z.boolean().optional() });
+export const taskPatchSchema = taskInputSchema.partial();
 export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });
 export const importModeSchema = z.enum(['replace', 'merge']);
 
@@ -338,13 +349,14 @@ export const backupFileSchema = z
       planStates: z.array(planStateSchema).optional(),
       priorities: z.array(dailyPrioritiesSchema).optional(),
       books: z.array(bookSchema).optional(),
+      tasks: z.array(taskSchema).optional(),
     }),
   })
   .superRefine(({ data }, ctx) => {
     const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });
     const days = new Set<string>();
     (data.priorities ?? []).forEach(({ date }, i) => (days.has(date) ? issue('priorities', i, `Duplicate day "${date}"`) : days.add(date)));
-    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates', 'books'] as const) {
+    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates', 'books', 'tasks'] as const) {
       const seen = new Set<string>();
       (data[table] ?? []).forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
     }

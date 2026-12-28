@@ -6,6 +6,9 @@ import type {
   BookPatch,
   BookStatus,
   DailyPriorities,
+  Task,
+  TaskInput,
+  TaskPatch,
   Plan,
   PlanInput,
   PlanOccurrence,
@@ -167,6 +170,13 @@ export interface GoalsBackend {
 
   // ---- Today ----
   getToday(date?: LocalDate): Promise<Today>;
+  /** Daily tasks and those still to do (or done on `date`, default today). */
+  listTasks(date?: LocalDate): Promise<Task[]>;
+  createTask(input: TaskInput): Promise<Task>;
+  updateTask(id: string, patch: TaskPatch): Promise<Task>;
+  /** Done ⇄ not done on `date` (default today). */
+  toggleTask(id: string, date?: LocalDate): Promise<Task>;
+  deleteTask(id: string): Promise<void>;
   getPriorities(date: LocalDate): Promise<DailyPriorities>;
   /** `slot` 0–2; `null` clears it. */
   setPriority(date: LocalDate, slot: number, text: string | null): Promise<DailyPriorities>;

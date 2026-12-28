@@ -12,6 +12,7 @@ import { PlanRow } from '@/components/calendar/PlanRow'
 import { PlanFormSheet } from '@/components/calendar/PlanFormSheet'
 import { useGoalTitles, useOpenCard } from '@/components/calendar/hooks'
 import { Priorities } from '@/components/today/Priorities'
+import { Tasks } from '@/components/today/Tasks'
 import { CheckInButton, StreakText } from '@/components/habits/HabitCard'
 import { Plant } from '@/components/habits/Plant'
 import { plantStage } from '@/lib/habits'
@@ -89,6 +90,20 @@ function TodayView({ t }: { t: Today }) {
           <SectionTitle>Tus 3 prioridades</SectionTitle>
           <Card className="p-3">
             <Priorities date={t.date} slots={t.priorities} carryOver={t.carryOver} />
+          </Card>
+        </section>
+
+        <section data-testid="tasks">
+          <SectionTitle>
+            Tareas diarias
+            {t.tasks.length > 0 && (
+              <span className="tabular ml-2 text-[13px] font-medium text-muted">
+                {t.tasks.filter((x) => x.doneDate === t.date).length}/{t.tasks.length}
+              </span>
+            )}
+          </SectionTitle>
+          <Card className="p-3">
+            <Tasks date={t.date} tasks={t.tasks} />
           </Card>
         </section>
 

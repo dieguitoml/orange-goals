@@ -13,7 +13,7 @@ import { useSharing } from './useSharing'
 /** Invitations arrive on their own; asking now and then covers the ones that get lost. */
 const REFRESH_MS = 15_000
 
-/** Settings → Compartir: content and calendar with one other person. */
+/** Settings → Compartir: the content board with one other person. */
 export function SharingSection() {
   const state = useSharing()
   const [busy, setBusy] = useState<string | null>(null)
@@ -61,7 +61,7 @@ export function SharingSection() {
         {phase === 'signedOut' && (
           <>
             <Text>
-              Comparte tu contenido y tu calendario con otra persona: lo que cambie una lo ve la otra. Tus metas, hábitos, libros y notas siguen siendo
+              Comparte tu tablero de contenido con otra persona: lo que cambie una lo ve la otra. Tu calendario, tareas, metas, hábitos, libros y notas siguen siendo
               solo tuyos.
             </Text>
             <EmailForm
@@ -79,7 +79,7 @@ export function SharingSection() {
           <div key={invite.id} className="space-y-3 rounded-2xl bg-soft p-4">
             <p className="text-[15px] font-medium [overflow-wrap:anywhere]">{invite.from || 'Alguien'} quiere compartir contigo</p>
             <p className="text-[13.5px] leading-relaxed text-muted">
-              Se juntarán las tarjetas y los planes de los dos, y ambos podréis cambiarlos. Los datos de ejemplo se borran.
+              Se juntarán las tarjetas de contenido de los dos, y ambos podréis cambiarlas. Los datos de ejemplo se borran.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button disabled={!!busy} onClick={() => void run('accept', () => s.accept(invite.id), 'Ya estáis compartiendo ✿')}>
@@ -110,7 +110,7 @@ export function SharingSection() {
           <>
             {!invites.length && (
               <Text>
-                Invita a la otra persona, o espera aquí su invitación. Al conectar se juntan las tarjetas y los planes de los dos, y los datos de
+                Invita a la otra persona, o espera aquí su invitación. Al conectar se juntan las tarjetas de contenido de los dos, y los datos de
                 ejemplo se borran. Si quieres, descarga antes una copia más abajo.
               </Text>
             )}
@@ -141,7 +141,7 @@ export function SharingSection() {
               {!partner
                 ? 'La otra persona ha dejado de compartir. Deja de compartir tú también para poder invitar a alguien.'
                 : partner.accepted
-                  ? 'Compartís el contenido y el calendario. Si una tarjeta o un plan suma a una meta, solo cuenta en las metas de quien lo enlazó.'
+                  ? 'Compartís solo el contenido. Si una tarjeta suma a una meta, solo cuenta en las metas de quien la enlazó.'
                   : 'Dile que abra esta misma web, vaya a Ajustes → Compartir y entre con ese email. Allí verá tu invitación.'}
             </Text>
             <Button variant="danger" disabled={!!busy} onClick={() => setConfirm('stop')}>

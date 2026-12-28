@@ -1,5 +1,5 @@
 /**
- * Pure rules for sharing the content board and the calendar with someone else.
+ * Pure rules for sharing the content board with someone else.
  *
  * Each device keeps its own data and mirrors part of it in a shared space. For every record there
  * are three versions: the local one, the shared one, and the base (what both were when they last
@@ -7,25 +7,28 @@
  * are both kept.
  */
 import type { z } from 'zod';
-import { contentSchema, planSchema, planStateSchema } from '../validation';
+import { contentSchema } from '../validation';
 
-export const SHARED_TABLES = ['content', 'plans', 'planStates'] as const;
+/**
+ * Only the content board. The calendar was shared at first, so spaces may still hold `plans` and
+ * `planStates`; they are ignored, never deleted: a device with that older version would take it as
+ * a deletion and remove its own plans.
+ */
+export const SHARED_TABLES = ['content'] as const;
 export type SharedTable = (typeof SHARED_TABLES)[number];
 
 export type Rec = Record<string, unknown> & { id: string };
 /** The shared fields of a record: everything except its id and what stays private. */
 export type Fields = Record<string, unknown>;
 
-/** Goals are not shared, so which goal a card or plan counts toward stays on each device. */
+/** Goals are not shared, so which goal a card counts toward stays on each device. */
 const PRIVATE_FIELDS = ['goalId'];
 
-const SCHEMAS: Record<SharedTable, z.ZodType & { shape: Record<string, unknown> }> = { content: contentSchema, plans: planSchema, planStates: planStateSchema };
+const SCHEMAS: Record<SharedTable, z.ZodType & { shape: Record<string, unknown> }> = { content: contentSchema };
 
 /** Fields that only make sense together: the most recent edit wins for the whole group. */
 const GROUPS: Record<SharedTable, string[][]> = {
   content: [['stage', 'postedDate', 'order']],
-  plans: [['date', 'time', 'endTime', 'repeat']],
-  planStates: [['doneAt', 'skipped']],
 };
 
 const fieldNames = (table: SharedTable): string[] => Object.keys(SCHEMAS[table].shape).filter((f) => f !== 'id' && !PRIVATE_FIELDS.includes(f));

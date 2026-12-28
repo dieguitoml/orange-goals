@@ -37,7 +37,7 @@ export function SettingsScreen() {
       <BackupSection />
       <StorageSection />
       <p className="pb-4 text-center text-[12px] text-muted">
-        Metas 2027 · v{APP_VERSION} · {usingMock ? 'modo prueba (en memoria, se reinicia al recargar)' : sharing ? 'contenido y calendario compartidos, el resto solo en este dispositivo' : 'guardado solo en este dispositivo'}
+        Metas 2027 · v{APP_VERSION} · {usingMock ? 'modo prueba (en memoria, se reinicia al recargar)' : sharing ? 'contenido compartido, el resto solo en este dispositivo' : 'guardado solo en este dispositivo'}
       </p>
     </div>
   )
@@ -399,7 +399,7 @@ function BackupSection() {
       <SectionTitle>Copia de seguridad</SectionTitle>
       <Card className="space-y-4">
         <p className="text-[14px] leading-relaxed text-muted">
-          {sharing ? 'Tus metas, hábitos y libros' : 'Tus metas'} viven solo en este navegador. Si borras los datos del sitio, se pierden, así que descarga una copia de vez en cuando.
+          {sharing ? 'Tus metas, tu calendario y tus tareas' : 'Tus metas'} viven solo en este navegador. Si borras los datos del sitio, se pierden, así que descarga una copia de vez en cuando.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void exportNow()} disabled={exporting}>
