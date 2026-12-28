@@ -10,18 +10,20 @@ import { AuthorChip } from '@/components/content/Author'
 import { Markdown } from '@/components/research/Markdown'
 import { ResearchSheet } from '@/components/research/ResearchSheet'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { shortDate } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
-/** The first lines without Markdown signs, for the list. */
+/** What comes before the second heading, without Markdown signs, for the list. */
 const preview = (body: string) =>
-  body
+  (body.trim().split(/\n#{1,6} /)[0] ?? '')
     .slice(0, 600)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^[\s>#|*+-]+|[*_`|]+|-{3,}/gm, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+
+const minutes = (body: string) => Math.max(1, Math.round(body.split(/\s+/).length / 200))
 
 /** Research about content, shared like the board. URL params: `doc` (read one), `new=1` (add one). */
 export function ResearchScreen() {
@@ -58,11 +60,16 @@ export function ResearchScreen() {
             </div>
           ) : (
             <ul className="grid gap-3 lg:grid-cols-2">
-              {research.data.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => setParams({ doc: r.id })} className="h-full w-full rounded-3xl bg-surface p-5 text-left shadow-card transition active:scale-[0.99]">
-                    <h2 className="text-[16px] font-medium leading-snug tracking-tight">{r.title}</h2>
-                    {r.body && <p className="mt-1.5 line-clamp-3 text-[13.5px] leading-relaxed text-muted">{preview(r.body)}</p>}
+              {research.data.map((r, i) => (
+                <li key={r.id} className={i === 0 ? 'lg:col-span-2' : undefined}>
+                  <button type="button" onClick={() => setParams({ doc: r.id })} className={cn(
+                        'flex h-full w-full flex-col rounded-[var(--radius-card)] p-6 text-left transition active:scale-[0.99]',
+                        i === 0 ? 'bg-gradient-to-br from-soft to-surface-2 ring-1 ring-primary/15' : 'bg-surface shadow-card',
+                      )}
+                    >
+                    {i === 0 && n > 1 && <span className="mb-2 text-[13px] font-medium text-primary">La última</span>}
+                    <h2 className={cn('font-display font-medium leading-snug tracking-tight [overflow-wrap:anywhere]', i === 0 ? 'text-[23px]' : 'text-[18px]')}>{r.title}</h2>
+                    {r.body && <p className="mb-1 mt-2 line-clamp-3 text-[14px] leading-relaxed text-muted">{preview(r.body)}</p>}
                     <Meta item={r} />
                   </button>
                 </li>
@@ -77,9 +84,10 @@ export function ResearchScreen() {
 }
 
 const Meta = ({ item }: { item: Research }) => (
-  <div className="mt-3 flex items-center gap-2 text-[12.5px] text-muted">
+  <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-3 text-[13px] text-muted">
     {item.author && <AuthorChip name={item.author} />}
     <span>{shortDate(toLocalDate(new Date(item.createdAt)))}</span>
+    {item.body && <span>{minutes(item.body)} min de lectura</span>}
   </div>
 )
 
@@ -92,7 +100,7 @@ function Reader({ item, onBack }: { item: Research; onBack: () => void }) {
       <button type="button" onClick={onBack} className="-ml-2 mb-1 flex h-10 items-center gap-0.5 pr-3 text-[15px] font-medium text-muted hover:text-foreground">
         <ChevronLeft className="size-5" /> Investigaciones
       </button>
-      <h1 className="text-[28px] font-medium leading-tight tracking-tight [overflow-wrap:anywhere]">{item.title}</h1>
+      <h1 className="font-display text-[32px] font-medium leading-[1.12] tracking-tight [text-wrap:balance] [overflow-wrap:anywhere]">{item.title}</h1>
       <Meta item={item} />
       {item.link && (
         <a href={item.link} target="_blank" rel="noreferrer" className="mt-3 inline-flex max-w-full items-center gap-1.5 text-[14px] font-semibold text-primary">
@@ -100,9 +108,9 @@ function Reader({ item, onBack }: { item: Research; onBack: () => void }) {
         </a>
       )}
       {item.body && (
-        <Card className="mt-5">
+        <div className="mt-6">
           <Markdown>{item.body}</Markdown>
-        </Card>
+        </div>
       )}
       <div className="mt-6 flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => setEditing(true)}>

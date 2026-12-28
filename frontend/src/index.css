@@ -190,3 +190,66 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Research documents: the look of what Markdown makes inside each section card. */
+@layer components {
+  .research-doc {
+    & strong { font-weight: 600; }
+    & ul, & ol { display: grid; gap: 0.6rem; }
+    & li { position: relative; padding-left: 1.35rem; }
+    & li > ul, & li > ol { margin-top: 0.5rem; }
+    & ul > li::before {
+      content: ''; position: absolute; left: 0.2rem; top: 0.62em;
+      width: 0.42rem; height: 0.42rem; border-radius: 99px; background: var(--primary); opacity: 0.55;
+    }
+    & ul > li.task-list-item { padding-left: 0; }
+    & ul > li.task-list-item::before { content: none; }
+    & li.task-list-item input { margin-right: 0.5rem; accent-color: var(--primary); }
+    & ol > li { padding-left: 2.4rem; list-style: none; }
+    & ol { counter-reset: step; }
+    & ol[start] { counter-reset: none; list-style: decimal; padding-left: 1.4rem; }
+    & ol[start] > li { padding-left: 0.3rem; list-style: inherit; }
+    & ol:not([start]) > li { counter-increment: step; }
+    & ol:not([start]) > li::before {
+      content: counter(step); position: absolute; left: 0; top: 0;
+      display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 99px;
+      background: var(--soft); color: var(--primary); font-size: 13px; font-weight: 600;
+    }
+    & blockquote {
+      border-radius: 1.25rem; background: var(--soft); padding: 0.9rem 1.1rem;
+      font-family: var(--font-display); font-size: 17px; line-height: 1.4;
+    }
+    & code { border-radius: 0.375rem; background: var(--surface-2); padding: 0 0.25rem; font-size: 13px; }
+    & pre { overflow-x: auto; border-radius: 1rem; background: var(--surface-2); padding: 0.75rem; }
+    & pre code { padding: 0; }
+
+    & table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+    & th { padding: 0 0.6rem 0.5rem; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--muted); overflow-wrap: normal; }
+    & td { padding: 0.7rem 0.6rem; vertical-align: top; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+    & :is(th, td):first-child { padding-left: 0; }
+    & :is(th, td):last-child { padding-right: 0; }
+    & td:first-child { font-weight: 500; }
+    & td:not(:first-child) { overflow-wrap: normal; }
+    & td:not(:first-child) > strong:only-child {
+      display: inline-block; border-radius: 99px; background: var(--soft); color: var(--primary);
+      padding: 0.1rem 0.6rem; white-space: nowrap;
+    }
+  }
+
+  /* On a phone every row is a small card: first cell as its title, the rest as label + value. */
+  @media (max-width: 639px) {
+    .research-doc {
+      & table, & tbody { display: grid; gap: 0.6rem; }
+      & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      & tbody tr { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1.25rem; border-radius: 1.25rem; background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); padding: 0.85rem 1rem; }
+      & td { border: 0; padding: 0; }
+      & td:empty { display: none; }
+      & td:first-child { flex: 1 0 100%; font-size: 15px; line-height: 1.35; }
+      & td:not(:first-child)::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+      /* Two columns: a plain "name … value" line. */
+      & td:first-child:nth-last-child(2) { flex: 1 1 0; }
+      & td:last-child:nth-child(2) { max-width: 65%; }
+      & td:last-child:nth-child(2)::before { content: none; }
+    }
+  }
+}
