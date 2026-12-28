@@ -15,14 +15,14 @@ await api.logProgress(goal.id, { value: 8.5 });
 const dashboard = await api.getDashboard();
 ```
 
-The backend source imports `dexie` and `zod`, which resolve from the repo root's `package.json`
+The backend source imports `dexie`, `dexie-cloud-addon` and `zod`, which resolve from the repo root's `package.json`
 (run `npm ci` at the root as well as in the frontend).
 
 ## Rules
 
 | Topic | Rule |
 |---|---|
-| Errors | Every function rejects with `DataError { code, message, details? }`. `code` is `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `QUOTA` (device full) or `DB`. For `VALIDATION`, `details` is usually a list of `field: message` strings. |
+| Errors | Every function rejects with `DataError { code, message, details? }`. `code` is `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `QUOTA` (device full), `OFFLINE` (sharing only: the server could not be reached) or `DB`. For `VALIDATION`, `details` is usually a list of `field: message` strings. |
 | Dates | `LocalDate` is `'YYYY-MM-DD'` in the user's calendar. Use the exported `today()`, `toLocalDate()`, `addDays()`, `parseLocalDate()`; never `toISOString().slice(0, 10)`. `createdAt`, `updatedAt`, `loggedAt` and `doneAt` are UTC timestamps. |
 | Patches | A missing or `undefined` field stays as it is. `null` clears `why`, `note` or `dueDate`. Unknown fields are errors. |
 | Rounding | Percentages are 0–100 and not rounded. Round only for display. |
@@ -267,10 +267,33 @@ in place, unlinked.
 | Function | Notes |
 |---|---|
 | `exportData()` | A `BackupFile` object. The UI turns it into a download with `JSON.stringify`. |
-| `importData(file, { mode })` | Takes the object or the file's text. Checked completely before writing, and written all or nothing. Returns imported and skipped counts. |
+| `importData(file, { mode })` | Takes the object or the file's text. Checked completely before writing, and written all or nothing. Returns imported and skipped counts. `replace` is refused with `CONFLICT` while sharing, because it would delete the other person's cards and plans. |
 
 - `mode: 'replace'` deletes everything first. Ask the user to confirm.
 - `mode: 'merge'` adds what is missing. When a goal, content card or the mandala chart exists on both sides, the most recently updated one wins. Areas, entries, inbox items and settings that already exist stay as they are.
 - Either way, **cards are the truth**: after an import every card's +1 is rebuilt from its stage and goal, and links to goals that no longer exist are dropped. Backups made before the content board existed import fine.
 
 Clearing the browser's site data deletes the goals, so remind the user to export now and then.
+
+## Sharing
+
+`sharing` (optional, separate from `backend`) shares the content board and the calendar, done and skipped marks included, with one other person through [Dexie Cloud](https://dexie.org/cloud). Everything else stays on the device. Nothing is contacted until someone signs in.
+
+| Function | Notes |
+|---|---|
+| `start()` | Once at startup, after `initializeApp()`. Reconnects if this device had signed in. |
+| `getState()`, `subscribe(fn)` | `SharingState`, for `useSyncExternalStore`. `phase` is `signedOut`, `signedIn` or `sharing`. |
+| `onChange(fn)` | The other person's changes arrived: refresh what is shown. |
+| `signIn(email)`, `signOut()` | Sign-in asks for an emailed code through `state.prompt`. Closing it rejects `signIn`. |
+| `invite(email)`, `accept(id)`, `reject(id)` | Connecting removes the example data and combines both people's cards and plans. |
+| `resume()` | Connects another device of the same person (`state.existing`). |
+| `stop()` | Ends sharing. Both keep a copy of everything. |
+
+How it works: the app keeps using its own database. `src/sync/mirror.ts` compares it with a shared copy and moves changes both ways, following the rules in `src/core/sync`:
+
+- Edits to different fields of a card are both kept. For the same field, the latest edit wins. Deleting wins over editing.
+- `goalId` is never shared, so a card or plan only counts toward the goal of whoever linked it.
+- **A new field in `contentSchema`, `planSchema` or `planStateSchema` is shared automatically.** If it must stay private, add it to `PRIVATE_FIELDS`; if it only makes sense together with others, add it to `GROUPS`.
+- Records a device cannot read (made by a newer version of the app) are left alone until it updates.
+
+The database address in `src/index.ts` is public. Its key file must never be committed. Accounts, allowed sites and who may sign in are managed at https://manager.dexie.cloud.

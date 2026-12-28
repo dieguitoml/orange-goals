@@ -4,6 +4,7 @@
   "description": "Runtime dependencies shared by goals_app (backend source) when bundled by frontend/.",
   "dependencies": {
     "dexie": "4.4.7",
+    "dexie-cloud-addon": "4.4.16",
     "zod": "4.6.7"
   }
 }

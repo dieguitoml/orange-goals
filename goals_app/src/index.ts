@@ -9,9 +9,14 @@
 import type { GoalsBackend } from './api';
 import { GoalsDB } from './data/database';
 import { createDexieBackend } from './data/dexieBackend';
+import { createSharing, type Sharing } from './sync/sharing';
 
 /** The real backend, storing in this browser's IndexedDB. */
-export const backend: GoalsBackend = createDexieBackend(new GoalsDB(), { seedDemo: true });
+const db = new GoalsDB();
+export const backend: GoalsBackend = createDexieBackend(db, { seedDemo: true });
+
+/** Optional: shares content and calendar with someone else through Dexie Cloud. The address is public. */
+export const sharing: Sharing = createSharing(db, backend, { databaseUrl: 'https://z31itk6yd.dexie.cloud' });
 
 export type { ClearDemoResult, DemoStatus, GoalsBackend, InitializeResult, StorageEstimate } from './api';
 export * from './core/types';
@@ -21,5 +26,6 @@ export * from './core/progress';
 export { emptyMandala } from './core/mandala';
 export { createDexieBackend, type DexieBackendOptions } from './data/dexieBackend';
 export { GoalsDB } from './data/database';
+export type { Sharing, SharingPhase, SharingPrompt, SharingState } from './sync/sharing';
 export { createMemoryBackend, type MemoryBackendOptions } from './mock/memoryBackend';
 export { createDemoData } from './mock/demoData';

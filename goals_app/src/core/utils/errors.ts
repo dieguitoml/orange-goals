@@ -1,6 +1,6 @@
 import { ZodError } from 'zod';
 
-export type DataErrorCode = 'NOT_FOUND' | 'VALIDATION' | 'CONFLICT' | 'QUOTA' | 'DB';
+export type DataErrorCode = 'NOT_FOUND' | 'VALIDATION' | 'CONFLICT' | 'QUOTA' | 'OFFLINE' | 'DB';
 
 /** Typed error for every failure surfaced by the backend. */
 export class DataError extends Error {

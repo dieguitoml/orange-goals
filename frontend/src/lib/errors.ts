@@ -34,6 +34,8 @@ export function errorMessage(e: unknown): string {
     switch (e.code) {
       case 'QUOTA':
         return 'El almacenamiento de tu dispositivo está lleno. Exporta una copia y libera un poco de espacio.'
+      case 'OFFLINE':
+        return 'No se ha podido conectar. Comprueba tu conexión e inténtalo de nuevo.'
       case 'NOT_FOUND':
         return 'Eso ya no existe.'
       default:

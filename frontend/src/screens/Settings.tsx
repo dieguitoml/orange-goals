@@ -4,6 +4,8 @@ import { ChevronDown, ChevronUp, Download, HardDrive, Monitor, Moon, Pencil, Plu
 import { APP_VERSION, BACKUP_FORMAT, BACKUP_SCHEMA_VERSION, SEED_AREAS, today, type Area, type BackupFile, type ImportMode } from '@backend'
 import { api, usingMock } from '@/services/backend'
 import { useAreas, useCreateArea, useDashboard, useDeleteArea, useDemoStatus, useImportData, useSettings, useStorageEstimate, useUpdateArea, useUpdateSettings } from '@/services/queries'
+import { SharingSection } from '@/components/sharing/SharingSection'
+import { useSharing } from '@/components/sharing/useSharing'
 import { ClearDemoDialog } from '@/components/demo/DemoData'
 import { GoalPicker } from '@/components/content/GoalPicker'
 import { Card } from '@/components/ui/card'
@@ -23,17 +25,19 @@ import { Emoji } from '@/lib/emoji'
 import { cn } from '@/lib/utils'
 
 export function SettingsScreen() {
+  const sharing = useSharing()?.phase === 'sharing'
   return (
     <div className="animate-fade-up space-y-8">
       <PageHeader back title="Ajustes" />
       <DemoSection />
+      <SharingSection />
       <Appearance />
       <AreasSection />
       <ContentSection />
       <BackupSection />
       <StorageSection />
       <p className="pb-4 text-center text-[12px] text-muted">
-        Metas 2027 · v{APP_VERSION} · {usingMock ? 'modo prueba (en memoria, se reinicia al recargar)' : 'guardado solo en este dispositivo'}
+        Metas 2027 · v{APP_VERSION} · {usingMock ? 'modo prueba (en memoria, se reinicia al recargar)' : sharing ? 'contenido y calendario compartidos, el resto solo en este dispositivo' : 'guardado solo en este dispositivo'}
       </p>
     </div>
   )
@@ -330,6 +334,7 @@ function download(name: string, text: string) {
 }
 
 function BackupSection() {
+  const sharing = useSharing()?.phase === 'sharing'
   const qc = useQueryClient()
   const importer = useImportData()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -394,7 +399,7 @@ function BackupSection() {
       <SectionTitle>Copia de seguridad</SectionTitle>
       <Card className="space-y-4">
         <p className="text-[14px] leading-relaxed text-muted">
-          Tus metas viven solo en este navegador. Si borras los datos del sitio, se pierden, así que descarga una copia de vez en cuando.
+          {sharing ? 'Tus metas, hábitos y libros' : 'Tus metas'} viven solo en este navegador. Si borras los datos del sitio, se pierden, así que descarga una copia de vez en cuando.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void exportNow()} disabled={exporting}>
@@ -406,9 +411,10 @@ function BackupSection() {
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => void onFile(e.target.files?.[0])} />
         </div>
         <div className="pt-2">
-          <Button variant="danger" onClick={() => setConfirmReset(true)}>
+          <Button variant="danger" onClick={() => setConfirmReset(true)} disabled={sharing}>
             <RotateCcw className="size-4" /> Empezar de cero
           </Button>
+          {sharing && <p className="mt-2 text-[12.5px] leading-snug text-muted">Para empezar de cero, antes deja de compartir. Así no borras nada a la otra persona.</p>}
         </div>
       </Card>
 
@@ -419,7 +425,7 @@ function BackupSection() {
         description={pending?.name}
         confirmLabel={mode === 'replace' ? 'Reemplazar todo' : 'Combinar'}
         destructive={mode === 'replace'}
-        busy={importer.isPending}
+        busy={importer.isPending || (sharing && mode === 'replace')}
         onConfirm={() => void runImport()}
       >
         <div className="mt-4 space-y-2">
@@ -433,7 +439,9 @@ function BackupSection() {
             ]}
           />
           <p className="text-[13px] leading-relaxed text-muted">
-            {mode === 'merge'
+            {sharing && mode === 'replace'
+              ? 'No se puede reemplazar mientras compartes: borraría cosas a la otra persona. Combina la copia o deja de compartir antes.'
+              : mode === 'merge'
               ? 'Añade lo que falta. Si una meta está en los dos lados, gana la que se cambió más recientemente.'
               : 'Primero borra todo lo de este dispositivo y luego restaura la copia.'}
           </p>

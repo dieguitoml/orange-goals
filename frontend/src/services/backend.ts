@@ -4,7 +4,9 @@
  *   npm run dev                   → real IndexedDB backend
  * Contract: ../../../goals_app/docs/SERVICE_API.md
  */
-import { backend, createMemoryBackend, type GoalsBackend } from '@backend'
+import { backend, createMemoryBackend, sharing as realSharing, type GoalsBackend, type Sharing } from '@backend'
 
 export const usingMock = import.meta.env.VITE_USE_MOCK === '1'
 export const api: GoalsBackend = usingMock ? createMemoryBackend() : backend
+/** Sharing content and calendar with someone else. Not available with the in-memory data. */
+export const sharing: Sharing | null = usingMock ? null : realSharing

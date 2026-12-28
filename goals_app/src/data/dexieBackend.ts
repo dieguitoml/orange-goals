@@ -16,6 +16,7 @@ import { bookFilterSchema, contentFilterSchema, contentStageSchema, entryRangeSc
 import { getStorageEstimate, GoalsDB, requestPersistentStorage } from './database';
 import { DEMO_META_KEY, hasUserData, renameLegacyAreas, withDemo, withoutDemo, type DemoState } from '../core/demo';
 import { createDemoData } from '../mock/demoData';
+import { SHARING_META_KEY } from '../sync/mirror';
 
 /**
  * GoalsBackend on IndexedDB. The rules live in core/; this file only loads, saves and keeps every
@@ -464,6 +465,8 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
         const mode = importModeSchema.parse(options?.mode);
         const { data } = parseBackup(file);
         return write('Import data', async () => {
+          // It would delete the shared cards and plans for the other person too.
+          if (mode === 'replace' && (await db.meta.get(SHARING_META_KEY))) throw new DataError('CONFLICT', 'Stop sharing before replacing all the data');
           const { data: next, result } = planImport(data, await readAll(), mode);
           // The plan is the complete data: rewrite everything (one transaction, so all or nothing).
           await writeAll(next);
