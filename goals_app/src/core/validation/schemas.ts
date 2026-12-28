@@ -182,6 +182,19 @@ export const taskSchema = z.object({
   updatedAt: isoTimestampSchema,
 });
 
+/** Under 32768 characters: longer texts take another route in Dexie Cloud. */
+const researchBodySchema = z.string().trim().min(1).max(30_000, 'Too long');
+const linkSchema = z.url({ protocol: /^https?$/, error: 'Expected a web address' }).regex(/^\S+$/, 'Expected a web address').max(2000); // Chrome takes spaces in a host
+export const researchSchema = z.object({
+  id: idSchema,
+  title: titleSchema,
+  body: researchBodySchema.optional(),
+  link: linkSchema.optional(),
+  author: personSchema.optional(),
+  createdAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+});
+
 // ---- Inputs (strict: a misspelled field is an error, not silently ignored) ----
 
 export const areaInputSchema = z.strictObject({ ...areaSchema.omit({ id: true }).shape, order: orderSchema.optional() });
@@ -311,6 +324,13 @@ export const planPatchSchema = z.strictObject({
 export const planRangeSchema = z.strictObject({ start: localDateSchema, end: localDateSchema });
 export const prioritySlotSchema = z.number().int().min(0).max(2);
 export const priorityTextSchema = z.string().trim().min(1, 'Required').max(200);
+export const researchInputSchema = z.strictObject({ title: titleSchema, body: researchBodySchema.optional(), link: linkSchema.optional(), author: personSchema.nullable().optional() });
+export const researchPatchSchema = z.strictObject({
+  title: titleSchema.optional(),
+  body: researchBodySchema.nullable().optional(),
+  link: linkSchema.nullable().optional(),
+  author: personSchema.nullable().optional(),
+});
 export const taskInputSchema = z.strictObject({ title: titleSchema, daily: z.boolean().optional() });
 export const taskPatchSchema = taskInputSchema.partial();
 export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });
@@ -354,13 +374,14 @@ export const backupFileSchema = z
       priorities: z.array(dailyPrioritiesSchema).optional(),
       books: z.array(bookSchema).optional(),
       tasks: z.array(taskSchema).optional(),
+      research: z.array(researchSchema).optional(),
     }),
   })
   .superRefine(({ data }, ctx) => {
     const issue = (table: string, i: number, message: string) => ctx.addIssue({ code: 'custom', path: ['data', table, i], message });
     const days = new Set<string>();
     (data.priorities ?? []).forEach(({ date }, i) => (days.has(date) ? issue('priorities', i, `Duplicate day "${date}"`) : days.add(date)));
-    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates', 'books', 'tasks'] as const) {
+    for (const table of ['areas', 'goals', 'entries', 'content', 'inbox', 'plans', 'planStates', 'books', 'tasks', 'research'] as const) {
       const seen = new Set<string>();
       (data[table] ?? []).forEach(({ id }, i) => (seen.has(id) ? issue(table, i, `Duplicate id "${id}"`) : seen.add(id)));
     }

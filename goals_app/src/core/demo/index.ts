@@ -15,7 +15,7 @@ export const DEMO_META_KEY = 'demo';
 
 /** True when the user has made anything at all (areas don't count: they are seeded). */
 export function hasUserData(data: BackupData): boolean {
-  return [data.goals, data.entries, data.content, data.inbox, data.plans, data.books, data.priorities, data.tasks].some((list) => (list?.length ?? 0) > 0);
+  return [data.goals, data.entries, data.content, data.inbox, data.plans, data.books, data.priorities, data.tasks, data.research].some((list) => (list?.length ?? 0) > 0);
 }
 
 /** The app with the example data in it. Areas the user added are kept; seeded ones take the demo's version. */

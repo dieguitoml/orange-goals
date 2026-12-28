@@ -13,7 +13,7 @@ const pill = (active: boolean) =>
     active ? 'bg-ink text-ink-foreground' : 'text-muted hover:bg-surface-2 hover:text-foreground',
   )
 
-/** Pill tabs: Hoy · Resumen · areas… · Contenido · Calendario · Libros. Scrolls horizontally on a phone. */
+/** Pill tabs: Hoy · Resumen · areas… · Contenido · Investigaciones · Calendario · Libros. Scrolls horizontally on a phone. */
 function AreaTabs() {
   const areas = useAreas()
   const ref = useRef<HTMLDivElement>(null)
@@ -41,6 +41,10 @@ function AreaTabs() {
           <Emoji className="text-[15px]">🎥</Emoji>
           Contenido
         </NavLink>
+        <NavLink to="/research" className={({ isActive }) => pill(isActive)}>
+          <Emoji className="text-[15px]">🔎</Emoji>
+          Investigaciones
+        </NavLink>
         <NavLink to="/calendar" className={({ isActive }) => pill(isActive)}>
           <Emoji className="text-[15px]">🗓️</Emoji>
           Calendario
@@ -62,10 +66,11 @@ export function AppShell() {
   const onGoal = pathname.startsWith('/goal/')
   const onContent = pathname.startsWith('/content')
   const onPlans = pathname === '/' || pathname.startsWith('/calendar')
+  const onResearch = pathname.startsWith('/research')
   const onBooks = pathname.startsWith('/books')
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  /** Content, plans and books open their "new" sheet from a `new=1` URL param on their own screen. */
+  /** Content, research, plans and books open their "new" sheet from a `new=1` URL param on their own screen. */
   const openNew = () => {
     const next = new URLSearchParams(params)
     next.set('new', '1')
@@ -113,13 +118,13 @@ export function AppShell() {
       {!onSettings && !onGoal && (
         <button
           type="button"
-          onClick={() => (onContent || onPlans || onBooks ? openNew() : newGoal(areaMatch?.params.areaId))}
+          onClick={() => (onContent || onResearch || onPlans || onBooks ? openNew() : newGoal(areaMatch?.params.areaId))}
           className={cn(
             'fixed bottom-[calc(var(--safe-bottom)+20px)] z-40 flex h-14 items-center gap-2 rounded-full bg-ink pl-5 pr-6 text-[15px] font-semibold text-ink-foreground shadow-[0_14px_30px_-12px_rgba(150,40,90,0.45)] transition active:scale-95',
             onContent ? 'right-[max(20px,calc((100vw-72rem)/2+20px))]' : 'right-[max(20px,calc((100vw-56rem)/2+20px))]',
           )}
         >
-          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'Nueva idea' : onPlans ? 'Nuevo plan' : onBooks ? 'Nuevo libro' : 'Nueva meta'}
+          <Plus className="size-5" strokeWidth={2.4} /> {onContent ? 'Nueva idea' : onResearch ? 'Nueva investigación' : onPlans ? 'Nuevo plan' : onBooks ? 'Nuevo libro' : 'Nueva meta'}
         </button>
       )}
     </div>

@@ -7,3 +7,4 @@ export * from './content';
 export * from './calendar';
 export * from './books';
 export * from './tasks';
+export * from './research';

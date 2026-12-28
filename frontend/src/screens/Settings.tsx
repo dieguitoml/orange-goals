@@ -37,7 +37,7 @@ export function SettingsScreen() {
       <BackupSection />
       <StorageSection />
       <p className="pb-4 text-center text-[12px] text-muted">
-        Metas 2027 · v{APP_VERSION} · {usingMock ? 'modo prueba (en memoria, se reinicia al recargar)' : sharing ? 'contenido compartido, el resto solo en este dispositivo' : 'guardado solo en este dispositivo'}
+        Metas 2027 · v{APP_VERSION} · {usingMock ? 'modo prueba (en memoria, se reinicia al recargar)' : sharing ? 'contenido e investigaciones compartidos, el resto solo en este dispositivo' : 'guardado solo en este dispositivo'}
       </p>
     </div>
   )

@@ -1,7 +1,7 @@
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GoalsBackend } from '../api';
-import { merge, sharedFields } from '../core/sync';
+import { isReadable, merge, sharedFields } from '../core/sync';
 import { GoalsDB } from '../data/database';
 import { createDexieBackend } from '../data/dexieBackend';
 import { connectMirror, disconnectMirror, mirror, type SharedStore } from '../sync/mirror';
@@ -128,6 +128,27 @@ describe('sharing the content board', () => {
     await bea.api.updateContent(card.id, { author: 'Bea' });
     await settle();
     expect((await ana.api.getContent(card.id)).author).toBe('Bea');
+  });
+
+  it('shares research, apart from the cards', async () => {
+    const card = await ana.api.createContent({ title: 'Reel' });
+    const note = await ana.api.createResearch({ title: 'Ganchos', body: '# Ideas\n- una', author: 'Ana' });
+    await settle();
+    expect(await bea.api.listResearch()).toEqual([note]);
+    expect((await bea.api.listContent()).map((c) => c.id)).toEqual([card.id]);
+    // What a version without research sees: a record it can't read, so it leaves it alone.
+    const row = (await shared.table('content').toArray()).find((r) => r.id === note.id);
+    expect(isReadable('content', row.id, sharedFields('content', row))).toBe(false);
+    later();
+    await bea.api.updateResearch(note.id, { title: 'Ganchos 2027' });
+    await ana.api.updateResearch(note.id, { link: 'https://claude.ai/x' });
+    await settle();
+    expect(await ana.api.listResearch()).toMatchObject([{ title: 'Ganchos 2027', link: 'https://claude.ai/x' }]);
+    expect(await bea.api.listResearch()).toEqual(await ana.api.listResearch());
+    await ana.api.deleteResearch(note.id);
+    await settle();
+    expect(await bea.api.listResearch()).toEqual([]);
+    expect(await bea.api.listContent()).toHaveLength(1);
   });
 
   it('shares nothing else', async () => {

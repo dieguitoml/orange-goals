@@ -9,6 +9,9 @@ import type {
   Task,
   TaskInput,
   TaskPatch,
+  Research,
+  ResearchInput,
+  ResearchPatch,
   Plan,
   PlanInput,
   PlanOccurrence,
@@ -167,6 +170,13 @@ export interface GoalsBackend {
   /** Done ⇄ not done for one occurrence (not in the future). A linked goal gets its check-in / +1. */
   togglePlanDone(planId: string, date: LocalDate): Promise<PlanOccurrence>;
   setPlanSkipped(planId: string, date: LocalDate, skipped: boolean): Promise<PlanOccurrence>;
+
+  // ---- Research ----
+  /** Newest first. */
+  listResearch(): Promise<Research[]>;
+  createResearch(input: ResearchInput): Promise<Research>;
+  updateResearch(id: string, patch: ResearchPatch): Promise<Research>;
+  deleteResearch(id: string): Promise<void>;
 
   // ---- Today ----
   getToday(date?: LocalDate): Promise<Today>;
