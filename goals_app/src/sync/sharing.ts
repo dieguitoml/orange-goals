@@ -1,9 +1,10 @@
 /**
- * Sharing the content board and research with one other person: signing in, inviting, and
+ * Sharing the content board, research and money with one other person: signing in, inviting, and
  * keeping the mirror running. The screens read `getState()` and call the actions.
  */
 import { liveQuery } from 'dexie';
 import type { GoalsBackend } from '../api';
+import { SHARED_TABLES } from '../core/sync';
 import { DataError } from '../core/utils';
 import type { GoalsDB } from '../data/database';
 import type { SharedDB } from './cloud';
@@ -175,7 +176,7 @@ export function createSharing(db: GoalsDB, backend: Pick<GoalsBackend, 'clearDem
   // ── What the screens see ─────────────────────────────────────────────────
   const watch = (c: SharedDB) => {
     const onData = { next: () => schedule(), error: (e: unknown) => console.warn('Sharing:', e) };
-    liveQuery(() => Promise.all([db.content.toArray(), db.research.toArray(), db.meta.get(SHARING_META_KEY)])).subscribe(onData);
+    liveQuery(() => Promise.all([...SHARED_TABLES.map((t) => db.table(t).toArray()), db.meta.get(SHARING_META_KEY)])).subscribe(onData);
     liveQuery(() =>
       Promise.all([c.content.toArray(), c.members.toArray(), c.accessible()]),
     ).subscribe(onData);

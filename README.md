@@ -2,7 +2,7 @@
 
 A private goal tracker for 2027 that runs entirely in the browser and is hosted on GitHub Pages.
 Goals are saved on the device (IndexedDB), with JSON export and import as backup. No account needed.
-Optionally, the content board and research can be shared with one other person (Settings → Compartir), through Dexie Cloud.
+Optionally, the content board, research, and income and expenses can be shared with one other person (Settings → Compartir), through Dexie Cloud.
 
 - `goals_app/`: the data layer. Its API is documented in [goals_app/docs/SERVICE_API.md](goals_app/docs/SERVICE_API.md).
 - `frontend/`: the web app (not here yet).

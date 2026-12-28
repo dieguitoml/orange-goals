@@ -3,6 +3,7 @@ import type { Book } from './books';
 import type { DailyPriorities, Plan, PlanState } from './calendar';
 import type { AppSettings, ContentItem, InboxItem } from './content';
 import type { Mandala } from './mandala';
+import type { Movement } from './money';
 import type { Research } from './research';
 import type { Task } from './tasks';
 
@@ -25,6 +26,7 @@ export interface BackupData {
   books?: Book[];
   tasks?: Task[];
   research?: Research[];
+  movements?: Movement[];
 }
 
 export interface BackupFile {
@@ -57,4 +59,5 @@ export interface ImportResult {
   books: ImportCounts;
   tasks: ImportCounts;
   research: ImportCounts;
+  movements: ImportCounts;
 }

@@ -26,6 +26,8 @@ import type {
   PlanPatch,
   PlanType,
   SettingsPatch,
+  MovementInput,
+  MovementPatch,
   ResearchInput,
   ResearchPatch,
   TaskInput,
@@ -57,6 +59,7 @@ export const qk = {
   topics: ['contentTopics'] as const,
   inbox: ['inbox'] as const,
   research: ['research'] as const,
+  movements: ['movements'] as const,
   settings: ['settings'] as const,
   storage: ['storage'] as const,
   demo: ['demo'] as const,
@@ -93,6 +96,7 @@ export const useContentItem = (id: string | undefined) =>
   useQuery({ queryKey: qk.contentItem(id ?? ''), queryFn: () => api.getContent(id!), enabled: !!id, retry: false })
 export const useContentTopics = () => useQuery({ queryKey: qk.topics, queryFn: () => api.listContentTopics() })
 export const useResearch = () => useQuery({ queryKey: qk.research, queryFn: () => api.listResearch() })
+export const useMovements = () => useQuery({ queryKey: qk.movements, queryFn: () => api.listMovements() })
 export const useInbox = () => useQuery({ queryKey: qk.inbox, queryFn: () => api.listInbox() })
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() })
 export const useStorageEstimate = () => useQuery({ queryKey: qk.storage, queryFn: () => api.getStorageEstimate() })
@@ -237,6 +241,19 @@ export const useCreateResearch = () =>
 export const useUpdateResearch = () =>
   useWrite(({ id, patch }: { id: string; patch: ResearchPatch }) => api.updateResearch(id, patch), { silentValidation: true })
 export const useDeleteResearch = () => useWrite((id: string) => api.deleteResearch(id), { success: 'Investigación borrada' })
+
+export const useCreateMovement = () =>
+  useWrite(
+    async (input: MovementInput) => {
+      const item = await api.createMovement(input)
+      void askPersistence()
+      return item
+    },
+    { silentValidation: true },
+  )
+export const useUpdateMovement = () =>
+  useWrite(({ id, patch }: { id: string; patch: MovementPatch }) => api.updateMovement(id, patch), { silentValidation: true })
+export const useDeleteMovement = () => useWrite((id: string) => api.deleteMovement(id), { success: 'Movimiento borrado' })
 
 export const useCreateTask = () =>
   useWrite(

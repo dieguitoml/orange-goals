@@ -62,7 +62,7 @@ export function SharingSection() {
         {phase === 'signedOut' && (
           <>
             <Text>
-              Comparte tu contenido y tus investigaciones con otra persona: lo que cambie una lo ve la otra. Tu calendario, tareas, metas, hábitos, libros y notas siguen siendo
+              Comparte tu contenido, tus investigaciones y tus cuentas con otra persona: lo que cambie una lo ve la otra. Tu calendario, tareas, metas, hábitos, libros y notas siguen siendo
               solo tuyos.
             </Text>
             <EmailForm
@@ -80,7 +80,7 @@ export function SharingSection() {
           <div key={invite.id} className="space-y-3 rounded-2xl bg-soft p-4">
             <p className="text-[15px] font-medium [overflow-wrap:anywhere]">{invite.from || 'Alguien'} quiere compartir contigo</p>
             <p className="text-[13.5px] leading-relaxed text-muted">
-              Se juntarán las tarjetas y las investigaciones de los dos, y ambos podréis cambiarlas. Los datos de ejemplo se borran.
+              Se juntarán las tarjetas, las investigaciones y los gastos e ingresos de los dos, y ambos podréis cambiarlas. Los datos de ejemplo se borran.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button disabled={!!busy} onClick={() => void run('accept', () => s.accept(invite.id), 'Ya estáis compartiendo ✿')}>
@@ -111,7 +111,7 @@ export function SharingSection() {
           <>
             {!invites.length && (
               <Text>
-                Invita a la otra persona, o espera aquí su invitación. Al conectar se juntan las tarjetas y las investigaciones de los dos, y los datos de
+                Invita a la otra persona, o espera aquí su invitación. Al conectar se juntan las tarjetas, las investigaciones y los gastos e ingresos de los dos, y los datos de
                 ejemplo se borran. Si quieres, descarga antes una copia más abajo.
               </Text>
             )}
@@ -142,7 +142,7 @@ export function SharingSection() {
               {!partner
                 ? 'La otra persona ha dejado de compartir. Deja de compartir tú también para poder invitar a alguien.'
                 : partner.accepted
-                  ? 'Compartís el contenido y las investigaciones. Si una tarjeta suma a una meta, solo cuenta en las metas de quien la enlazó.'
+                  ? 'Compartís el contenido, las investigaciones y las cuentas. Si una tarjeta suma a una meta, solo cuenta en las metas de quien la enlazó.'
                   : 'Dile que abra esta misma web, vaya a Ajustes → Compartir y entre con ese email. Allí verá tu invitación.'}
             </Text>
             <WhoAmI />
