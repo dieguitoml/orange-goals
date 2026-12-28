@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { Archive, ArrowRight, Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ContentFormat, ContentItem } from '@backend'
 import { useMoveContent } from '@/services/queries'
@@ -48,12 +48,20 @@ export function ContentCard({
       },
     )
   }
+  const discard = () =>
+    move.mutate(
+      { id: item.id, stage: 'discarded' },
+      {
+        onSuccess: () =>
+          toast.success('Guardada en Descartadas', { action: { label: 'Deshacer', onClick: () => move.mutate({ id: item.id, stage: item.stage, options: { index } }) } }),
+      },
+    )
   const reorder = (dir: -1 | 1) => move.mutate({ id: item.id, stage: item.stage, options: { index: index + dir } })
 
   return (
-    <article className="rounded-3xl bg-surface p-3.5 shadow-card">
+    <article className="relative rounded-3xl bg-surface p-3.5 shadow-card">
       <button type="button" onClick={onOpen} className="block w-full rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-primary/20">
-        <h3 className="text-[15px] font-medium leading-snug tracking-tight">{item.title}</h3>
+        <h3 className="pr-7 text-[15px] font-medium leading-snug tracking-tight">{item.title}</h3>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <FormatChip format={item.format} />
           {item.topic && <TopicChip topic={item.topic} />}
@@ -61,6 +69,18 @@ export function ContentCard({
         </div>
         {posted && item.goalId && goalTitle && <div className="mt-2 truncate text-[12.5px] font-medium text-good">+1 → {goalTitle}</div>}
       </button>
+      {!posted && (
+        <button
+          type="button"
+          aria-label={`Descartar «${item.title}»`}
+          title="Descartar"
+          disabled={move.isPending}
+          onClick={discard}
+          className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-muted/80 transition hover:bg-surface-2 hover:text-foreground disabled:opacity-30"
+        >
+          <Archive className="size-4" />
+        </button>
+      )}
       <div className={cn('flex items-center gap-1', posted ? 'mt-1.5' : 'mt-3')}>
         {posted && item.postedDate && <span className="tabular mr-auto text-[12.5px] text-muted">{postedLabel(item.postedDate)}</span>}
         <button
