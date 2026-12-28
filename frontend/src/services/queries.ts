@@ -26,6 +26,8 @@ import type {
   PlanPatch,
   PlanType,
   SettingsPatch,
+  ResearchInput,
+  ResearchPatch,
   TaskInput,
   TaskPatch,
 } from '@backend'
@@ -54,6 +56,7 @@ export const qk = {
   contentItem: (id: string) => ['content', id] as const,
   topics: ['contentTopics'] as const,
   inbox: ['inbox'] as const,
+  research: ['research'] as const,
   settings: ['settings'] as const,
   storage: ['storage'] as const,
   demo: ['demo'] as const,
@@ -89,6 +92,7 @@ export const useContent = () => useQuery({ queryKey: qk.content, queryFn: () => 
 export const useContentItem = (id: string | undefined) =>
   useQuery({ queryKey: qk.contentItem(id ?? ''), queryFn: () => api.getContent(id!), enabled: !!id, retry: false })
 export const useContentTopics = () => useQuery({ queryKey: qk.topics, queryFn: () => api.listContentTopics() })
+export const useResearch = () => useQuery({ queryKey: qk.research, queryFn: () => api.listResearch() })
 export const useInbox = () => useQuery({ queryKey: qk.inbox, queryFn: () => api.listInbox() })
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() })
 export const useStorageEstimate = () => useQuery({ queryKey: qk.storage, queryFn: () => api.getStorageEstimate() })
@@ -220,6 +224,19 @@ export const useTogglePlanDone = () =>
   useWrite(({ planId, date }: { planId: string; date: LocalDate }) => api.togglePlanDone(planId, date))
 export const useSetPlanSkipped = () =>
   useWrite(({ planId, date, skipped }: { planId: string; date: LocalDate; skipped: boolean }) => api.setPlanSkipped(planId, date, skipped))
+
+export const useCreateResearch = () =>
+  useWrite(
+    async (input: ResearchInput) => {
+      const item = await api.createResearch(input)
+      void askPersistence()
+      return item
+    },
+    { silentValidation: true },
+  )
+export const useUpdateResearch = () =>
+  useWrite(({ id, patch }: { id: string; patch: ResearchPatch }) => api.updateResearch(id, patch), { silentValidation: true })
+export const useDeleteResearch = () => useWrite((id: string) => api.deleteResearch(id), { success: 'Investigación borrada' })
 
 export const useCreateTask = () =>
   useWrite(

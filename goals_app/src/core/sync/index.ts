@@ -1,5 +1,5 @@
 /**
- * Pure rules for sharing the content board with someone else.
+ * Pure rules for sharing the content board and research with someone else.
  *
  * Each device keeps its own data and mirrors part of it in a shared space. For every record there
  * are three versions: the local one, the shared one, and the base (what both were when they last
@@ -7,14 +7,14 @@
  * are both kept.
  */
 import type { z } from 'zod';
-import { contentSchema } from '../validation';
+import { contentSchema, researchSchema } from '../validation';
 
 /**
- * Only the content board. The calendar was shared at first, so spaces may still hold `plans` and
+ * The content board and the research notes. The calendar was shared at first, so spaces may still hold `plans` and
  * `planStates`; they are ignored, never deleted: a device with that older version would take it as
  * a deletion and remove its own plans.
  */
-export const SHARED_TABLES = ['content'] as const;
+export const SHARED_TABLES = ['content', 'research'] as const;
 export type SharedTable = (typeof SHARED_TABLES)[number];
 
 export type Rec = Record<string, unknown> & { id: string };
@@ -24,11 +24,12 @@ export type Fields = Record<string, unknown>;
 /** Goals are not shared, so which goal a card counts toward stays on each device. */
 const PRIVATE_FIELDS = ['goalId'];
 
-const SCHEMAS: Record<SharedTable, z.ZodType & { shape: Record<string, unknown> }> = { content: contentSchema };
+const SCHEMAS: Record<SharedTable, z.ZodType & { shape: Record<string, unknown> }> = { content: contentSchema, research: researchSchema };
 
 /** Fields that only make sense together: the most recent edit wins for the whole group. */
 const GROUPS: Record<SharedTable, string[][]> = {
   content: [['stage', 'postedDate', 'order']],
+  research: [],
 };
 
 const fieldNames = (table: SharedTable): string[] => Object.keys(SCHEMAS[table].shape).filter((f) => f !== 'id' && !PRIVATE_FIELDS.includes(f));

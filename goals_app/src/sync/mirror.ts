@@ -1,4 +1,4 @@
-/** Keeps this device's content board equal to the shared space. Rules in core/sync. */
+/** Keeps this device's content board and research equal to the shared space. Rules in core/sync. */
 import type { Dexie, Table } from 'dexie';
 import { reconcileSources } from '../core/links';
 import { isReadable, planPull, planPush, sameFields, SHARED_TABLES, sharedFields, type Fields, type Rec, type SharedTable } from '../core/sync';
@@ -8,10 +8,18 @@ export interface SharedRow extends Rec {
   /** Unique across spaces: the same card may be in several over time. */
   key: string;
   realmId: string;
+  /**
+   * What the row is; none for a content card. Everything lives in the shared `content` table, the
+   * one that people already sharing may write to: a table of its own would need a new permission,
+   * and until it was given their notes would be rejected. Older versions skip rows they can't read.
+   */
+  kind?: string;
 }
 
+const kindOf = (t: SharedTable) => (t === 'content' ? undefined : t);
+
 /** The part of the shared database the mirror needs (a plain Dexie database in tests). */
-export type SharedStore = Dexie & Record<SharedTable, Table<SharedRow, string>>;
+export type SharedStore = Dexie & { content: Table<SharedRow, string> };
 
 export const SHARING_META_KEY = 'sharing';
 export interface SharingMeta {
@@ -39,7 +47,7 @@ export type MirrorResult = 'gone' | 'unchanged' | 'changed';
  * looks empty, which must never be taken for "everything was deleted".
  */
 export async function mirror(db: GoalsDB, shared: SharedStore, realmId: string, hasAccess: () => Promise<boolean>): Promise<MirrorResult> {
-  const before = await db.transaction('r', [db.content, db.syncBase, db.meta], async () => {
+  const before = await db.transaction('r', [db.content, db.research, db.syncBase, db.meta], async () => {
     if (!(await isCurrent(db, realmId))) return null;
     return {
       local: await eachTable((t) => readLocal(db, t)),
@@ -52,20 +60,21 @@ export async function mirror(db: GoalsDB, shared: SharedStore, realmId: string, 
   const scope = shared.tables.filter((t) => !t.name.startsWith('$') || t.name === '$syncState');
   const after = await shared.transaction('rw', scope, async () => {
     if (!(await hasAccess())) return null;
-    const rows = await eachTable((t) => shared[t].where('realmId').equals(realmId).toArray());
+    const rows = await shared.content.where('realmId').equals(realmId).toArray();
     return eachTable(async (t) => {
       const space = new Map<string, Fields>();
       const skipped = new Set<string>();
-      for (const row of rows[t]) {
+      for (const row of rows) {
+        if (row.kind !== kindOf(t)) continue;
         const fields = sharedFields(t, row);
         if (isReadable(t, row.id, fields)) space.set(row.id, fields);
         else skipped.add(row.id);
       }
       const known = (m: Map<string, Fields>) => new Map([...m].filter(([id]) => !skipped.has(id)));
       const push = planPush(t, known(before.local[t]), known(before.base[t]), space);
-      if (push.add.length) await shared[t].bulkPut(push.add.map(({ id, fields }) => ({ ...fields, id, key: sharedKey(realmId, id), realmId })));
-      for (const { id, changes } of push.update) await shared[t].update(sharedKey(realmId, id), changes);
-      if (push.remove.length) await shared[t].bulkDelete(push.remove.map((id) => sharedKey(realmId, id)));
+      if (push.add.length) await shared.content.bulkPut(push.add.map(({ id, fields }) => ({ ...fields, id, key: sharedKey(realmId, id), realmId, ...(kindOf(t) ? { kind: kindOf(t) } : {}) })));
+      for (const { id, changes } of push.update) await shared.content.update(sharedKey(realmId, id), changes);
+      if (push.remove.length) await shared.content.bulkDelete(push.remove.map((id) => sharedKey(realmId, id)));
       return { space: push.after, skipped };
     });
   });

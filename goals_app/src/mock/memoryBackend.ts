@@ -3,6 +3,7 @@ import { buildBackup, parseBackup, planImport } from '../core/backup';
 import { SEED_AREAS } from '../core/constants';
 import * as shelf from '../core/books';
 import * as cal from '../core/calendar';
+import { buildResearch, patchResearch, sortResearch } from '../core/research';
 import { buildTask, patchTask, tasksOn, toggleTask } from '../core/tasks';
 import { buildToday } from '../core/calendar/today';
 import * as content from '../core/content';
@@ -42,6 +43,7 @@ export function createMemoryBackend(given?: BackupData | null, options: MemoryBa
   const priorities = new Map(initial?.priorities?.map((p) => [p.date, p]));
   const books = new Map(initial?.books?.map((b) => [b.id, b]));
   const tasks = new Map(initial?.tasks?.map((t) => [t.id, t]));
+  const research = new Map(initial?.research?.map((r) => [r.id, r]));
   let seeded = initial !== null;
 
   const findArea = (id: string) => ops.requireFound(areas.get(id), 'Area', id);
@@ -62,10 +64,11 @@ export function createMemoryBackend(given?: BackupData | null, options: MemoryBa
     priorities: [...priorities.values()],
     books: [...books.values()],
     tasks: [...tasks.values()],
+    research: [...research.values()],
   });
 
   const replaceAll = (next: BackupData) => {
-    [areas, goals, entries, cards, inbox, plans, planStates, priorities, books, tasks].forEach((table) => table.clear());
+    [areas, goals, entries, cards, inbox, plans, planStates, priorities, books, tasks, research].forEach((table) => table.clear());
     next.areas.forEach((a) => areas.set(a.id, a));
     next.goals.forEach((g) => goals.set(g.id, g));
     next.entries.forEach((e) => entries.set(e.id, e));
@@ -75,6 +78,7 @@ export function createMemoryBackend(given?: BackupData | null, options: MemoryBa
     next.planStates?.forEach((p) => planStates.set(p.id, p));
     next.priorities?.forEach((p) => priorities.set(p.date, p));
     next.books?.forEach((bk) => books.set(bk.id, bk));
+    next.research?.forEach((r) => research.set(r.id, r));
     next.tasks?.forEach((t) => tasks.set(t.id, t));
     settings = next.settings ?? {};
     mandala = next.mandala ?? null;
@@ -388,6 +392,24 @@ export function createMemoryBackend(given?: BackupData | null, options: MemoryBa
       }),
 
     getToday: (date) => run('Get today', () => buildToday(all(), date ?? today())),
+    listResearch: () => run('List research', () => sortResearch([...research.values()])),
+    createResearch: (input) =>
+      run('Create research', () => {
+        const item = buildResearch(input, settings);
+        research.set(item.id, item);
+        return item;
+      }),
+    updateResearch: (id, patch) =>
+      run('Update research', () => {
+        const item = patchResearch(ops.requireFound(research.get(id), 'Research', id), patch);
+        research.set(item.id, item);
+        return item;
+      }),
+    deleteResearch: (id) =>
+      run('Delete research', () => {
+        ops.requireFound(research.get(id), 'Research', id);
+        research.delete(id);
+      }),
     listTasks: (date) => run('List tasks', () => tasksOn([...tasks.values()], date ?? today())),
     createTask: (input) =>
       run('Create task', () => {
