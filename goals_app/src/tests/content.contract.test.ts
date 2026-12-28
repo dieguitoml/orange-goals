@@ -32,7 +32,17 @@ describe.each(implementations)('content contract: %s', (_name, create) => {
   afterEach(() => vi.useRealTimers());
 
   describe('cards', () => {
-    it('signs new cards with the name in settings, unless told otherwise', async () => {
+    it('sets ideas aside and brings them back', async () => {
+    const [a, c] = [await b.createContent({ title: 'a' }), await b.createContent({ title: 'c' })];
+    expect(await b.moveContent(a.id, 'discarded')).toMatchObject({ stage: 'discarded', order: 0 });
+    expect(await b.listContent({ stage: 'idea' })).toMatchObject([{ id: c.id, order: 0 }]);
+    expect((await b.listContent()).map((x) => x.title)).toEqual(['c', 'a']);
+    expect((await b.getDashboard()).contentCounts).toMatchObject({ idea: 1, discarded: 1 });
+    expect(await b.moveContent(a.id, 'idea')).toMatchObject({ stage: 'idea', order: 1 });
+    await expect(b.createContent({ title: 'x', stage: 'discarded' } as never)).rejects.toMatchObject({ code: 'VALIDATION' });
+  });
+
+  it('signs new cards with the name in settings, unless told otherwise', async () => {
     expect(await b.createContent({ title: 'x' })).not.toHaveProperty('author');
     await b.updateSettings({ me: 'Ana' });
     const card = await b.createContent({ title: 'x' });
@@ -179,7 +189,7 @@ describe.each(implementations)('content contract: %s', (_name, create) => {
     await b.createContent({ title: 'B', stage: 'toEdit' });
     await b.captureThought('x');
     const d = await b.getDashboard();
-    expect(d.contentCounts).toEqual({ idea: 1, toRecord: 0, toEdit: 1, ready: 0, posted: 0 });
+    expect(d.contentCounts).toEqual({ discarded: 0, idea: 1, toRecord: 0, toEdit: 1, ready: 0, posted: 0 });
     expect(d.inboxCount).toBe(1);
   });
 

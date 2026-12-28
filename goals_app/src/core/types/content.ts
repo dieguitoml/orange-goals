@@ -1,7 +1,10 @@
 import type { IsoTimestamp, LocalDate } from './domain';
 
 export const CONTENT_STAGES = ['idea', 'toRecord', 'toEdit', 'ready', 'posted'] as const;
-export type ContentStage = (typeof CONTENT_STAGES)[number];
+export type BoardStage = (typeof CONTENT_STAGES)[number];
+/** The board's columns, plus the ideas set aside, which are kept off the board. */
+export const ALL_CONTENT_STAGES = [...CONTENT_STAGES, 'discarded'] as const;
+export type ContentStage = (typeof ALL_CONTENT_STAGES)[number];
 export const CONTENT_FORMATS = ['reel', 'carousel', 'story', 'post'] as const;
 export type ContentFormat = (typeof CONTENT_FORMATS)[number];
 
@@ -34,7 +37,7 @@ export interface ContentInput {
   format?: ContentFormat;
   topic?: string;
   /** Default `idea`. Creating straight into `posted` is not allowed: use `moveContent`. */
-  stage?: Exclude<ContentStage, 'posted'>;
+  stage?: Exclude<BoardStage, 'posted'>;
   hook?: string;
   script?: string;
   shotList?: string;
