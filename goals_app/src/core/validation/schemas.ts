@@ -84,6 +84,7 @@ export const entrySchema = z.object({
   source: z.object({ type: z.enum(['content', 'plan', 'book']), id: idSchema, date: localDateSchema.optional() }).optional(),
 });
 
+const personSchema = z.string().trim().min(1).max(40);
 const longTextSchema = z.string().trim().max(5000);
 const topicSchema = z.string().trim().min(1).max(40);
 export const contentStageSchema = z.enum(CONTENT_STAGES);
@@ -99,6 +100,7 @@ export const contentSchema = z
     script: longTextSchema.optional(),
     shotList: longTextSchema.optional(),
     notes: longTextSchema.optional(),
+    author: personSchema.optional(),
     goalId: idSchema.optional(),
     postedDate: localDateSchema.optional(),
     order: orderSchema,
@@ -111,7 +113,7 @@ export const contentSchema = z
     }
   });
 export const inboxItemSchema = z.object({ id: idSchema, text: z.string().trim().min(1, 'Required').max(1000), createdAt: isoTimestampSchema });
-export const settingsSchema = z.object({ contentGoalId: idSchema.optional(), readingGoalId: idSchema.optional() });
+export const settingsSchema = z.object({ contentGoalId: idSchema.optional(), readingGoalId: idSchema.optional(), me: personSchema.optional() });
 
 export const bookStatusSchema = z.enum(BOOK_STATUSES);
 const ratingSchema = z.number().int().min(1).max(5);
@@ -245,6 +247,7 @@ export const contentInputSchema = z.strictObject({
   script: longTextSchema.optional(),
   shotList: longTextSchema.optional(),
   notes: longTextSchema.optional(),
+  author: personSchema.nullable().optional(),
   goalId: idSchema.nullable().optional(),
 });
 export const contentPatchSchema = z.strictObject({
@@ -255,13 +258,14 @@ export const contentPatchSchema = z.strictObject({
   script: longTextSchema.nullable().optional(),
   shotList: longTextSchema.nullable().optional(),
   notes: longTextSchema.nullable().optional(),
+  author: personSchema.nullable().optional(),
   goalId: idSchema.nullable().optional(),
   postedDate: localDateSchema.optional(),
 });
 export const moveContentOptionsSchema = z.strictObject({ index: z.number().int().nonnegative().optional(), postedDate: localDateSchema.optional() });
 export const contentFilterSchema = z.strictObject({ stage: contentStageSchema.optional() });
 export const captureTextSchema = z.string().trim().min(1, 'Required').max(1000);
-export const settingsPatchSchema = z.strictObject({ contentGoalId: idSchema.nullable().optional(), readingGoalId: idSchema.nullable().optional() });
+export const settingsPatchSchema = z.strictObject({ contentGoalId: idSchema.nullable().optional(), readingGoalId: idSchema.nullable().optional(), me: personSchema.nullable().optional() });
 export const bookInputSchema = z.strictObject({
   title: titleSchema,
   author: authorSchema.optional(),

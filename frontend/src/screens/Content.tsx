@@ -5,6 +5,7 @@ import type { ContentItem, ContentStage } from '@backend'
 import { useContent, useGoals } from '@/services/queries'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
+import { WhoAmI } from '@/components/content/Author'
 import { ContentCard } from '@/components/content/ContentCard'
 import { ContentSheet } from '@/components/content/ContentSheet'
 import { areaStyle } from '@/components/AreaBadge'
@@ -92,6 +93,8 @@ export function ContentScreen() {
         title="Contenido"
         subtitle={`${columns.idea.length} ${columns.idea.length === 1 ? 'idea' : 'ideas'} · ${columns.toRecord.length} por grabar · ${columns.toEdit.length} por editar · ${columns.ready.length} ${columns.ready.length === 1 ? 'lista' : 'listas'}`}
       />
+
+      <WhoAmI once />
 
       {total === 0 ? (
         <div className="rounded-[var(--radius-card)] bg-surface shadow-card">

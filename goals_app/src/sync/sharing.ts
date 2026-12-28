@@ -54,6 +54,8 @@ export interface Sharing {
   resume: () => Promise<void>;
   /** Ends sharing for both. Each keeps a copy of everything. */
   stop: () => Promise<void>;
+  /** Puts `name` as the author of the shared cards this person added (those without one, or with `previous`). */
+  signCards: (name: string, previous?: string) => Promise<void>;
   /** Asks the server for news, e.g. invitations. */
   refresh: () => Promise<void>;
   dismissEnded: () => void;
@@ -81,7 +83,7 @@ const RETRY_MS = 10_000;
 const normal = (email?: string) => email?.trim().toLowerCase() ?? '';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function createSharing(db: GoalsDB, backend: Pick<GoalsBackend, 'clearDemoData'>, { databaseUrl, name = 'goals_shared' }: SharingOptions): Sharing {
+export function createSharing(db: GoalsDB, backend: Pick<GoalsBackend, 'clearDemoData' | 'updateContent'>, { databaseUrl, name = 'goals_shared' }: SharingOptions): Sharing {
   let state: SharingState = { ready: false, phase: 'signedOut', invites: [], sync: 'ok' };
   const listeners = new Set<() => void>();
   const changeListeners = new Set<() => void>();
@@ -346,6 +348,18 @@ export function createSharing(db: GoalsDB, backend: Pick<GoalsBackend, 'clearDem
       const c = need();
       await run(); // both keep the latest version
       await leaveAll(c);
+    }),
+    signCards: action(async (author, previous) => {
+      const c = need();
+      const realmId = await connected();
+      if (!realmId) return;
+      await run();
+      const rows = await c.content.where({ realmId }).toArray();
+      const mine = new Set(rows.filter((r) => r.owner === me(c).id).map((r) => r.id));
+      for (const card of await db.content.toArray()) {
+        if (mine.has(card.id) && (card.author ?? previous) === previous) await backend.updateContent(card.id, { author });
+      }
+      changeListeners.forEach((l) => l());
     }),
     refresh: async () => {
       if (cloud && me(cloud).loggedIn) await pull(cloud).catch(() => {});

@@ -32,7 +32,19 @@ describe.each(implementations)('content contract: %s', (_name, create) => {
   afterEach(() => vi.useRealTimers());
 
   describe('cards', () => {
-    it('creates ideas at the end of the column, linked to the default goal unless opted out', async () => {
+    it('signs new cards with the name in settings, unless told otherwise', async () => {
+    expect(await b.createContent({ title: 'x' })).not.toHaveProperty('author');
+    await b.updateSettings({ me: 'Ana' });
+    const card = await b.createContent({ title: 'x' });
+    expect(card.author).toBe('Ana');
+    expect((await b.createContent({ title: 'x', author: 'Bea' })).author).toBe('Bea');
+    expect(await b.createContent({ title: 'x', author: null })).not.toHaveProperty('author');
+    expect((await b.inboxToContent((await b.captureThought('y')).id)).author).toBe('Ana');
+    expect(await b.updateContent(card.id, { author: null })).not.toHaveProperty('author');
+    expect(await b.updateSettings({ me: null })).not.toHaveProperty('me');
+  });
+
+  it('creates ideas at the end of the column, linked to the default goal unless opted out', async () => {
       const plain = await b.createContent({ title: '  Core finisher ' });
       expect(plain).toMatchObject({ title: 'Core finisher', format: 'reel', stage: 'idea', order: 0 });
       expect(plain.goalId).toBeUndefined();

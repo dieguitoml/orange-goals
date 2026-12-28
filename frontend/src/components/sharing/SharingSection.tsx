@@ -4,6 +4,7 @@ import { Check, CloudOff, Heart, LogOut, RefreshCw, TriangleAlert } from 'lucide
 import { sharing } from '@/services/backend'
 import { fieldErrors, toastError } from '@/lib/errors'
 import { SectionTitle } from '@/components/PageHeader'
+import { WhoAmI } from '@/components/content/Author'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/dialog'
@@ -144,6 +145,7 @@ export function SharingSection() {
                   ? 'Compartís solo el contenido. Si una tarjeta suma a una meta, solo cuenta en las metas de quien la enlazó.'
                   : 'Dile que abra esta misma web, vaya a Ajustes → Compartir y entre con ese email. Allí verá tu invitación.'}
             </Text>
+            <WhoAmI />
             <Button variant="danger" disabled={!!busy} onClick={() => setConfirm('stop')}>
               {busy === 'stop' ? 'Un momento…' : partner && !partner.accepted ? 'Cancelar invitación' : 'Dejar de compartir'}
             </Button>

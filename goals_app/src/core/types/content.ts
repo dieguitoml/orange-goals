@@ -17,6 +17,8 @@ export interface ContentItem {
   script?: string;
   shotList?: string;
   notes?: string;
+  /** Whose idea it is: a name. */
+  author?: string;
   /** Goal that gets +1 when the card is posted (numeric goal summed as it goes). */
   goalId?: string;
   /** Set while the card is in `posted`. */
@@ -37,6 +39,8 @@ export interface ContentInput {
   script?: string;
   shotList?: string;
   notes?: string;
+  /** Default: `settings.me`. `null` = nobody. */
+  author?: string | null;
   /** Default: `settings.contentGoalId`. `null` = no goal even if a default is set. */
   goalId?: string | null;
 }
@@ -50,6 +54,7 @@ export interface ContentPatch {
   script?: string | null;
   shotList?: string | null;
   notes?: string | null;
+  author?: string | null;
   goalId?: string | null;
   /** Only for posted cards: corrects the date (and moves the +1 with it). */
   postedDate?: LocalDate;
@@ -78,9 +83,12 @@ export interface AppSettings {
   contentGoalId?: string;
   /** Default goal for new books. */
   readingGoalId?: string;
+  /** Name of the person using this device: the author of new content cards. */
+  me?: string;
 }
 
 export interface SettingsPatch {
   contentGoalId?: string | null;
   readingGoalId?: string | null;
+  me?: string | null;
 }

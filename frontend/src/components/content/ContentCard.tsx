@@ -4,6 +4,7 @@ import type { ContentFormat, ContentItem } from '@backend'
 import { useMoveContent } from '@/services/queries'
 import { FORMAT_LABEL, NEXT_LABEL, nextStage, postedLabel, STAGE_META } from '@/lib/content'
 import { cn } from '@/lib/utils'
+import { AuthorChip } from './Author'
 
 export function FormatChip({ format, className }: { format: ContentFormat; className?: string }) {
   return (
@@ -56,6 +57,7 @@ export function ContentCard({
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <FormatChip format={item.format} />
           {item.topic && <TopicChip topic={item.topic} />}
+          {item.author && <AuthorChip name={item.author} />}
         </div>
         {posted && item.goalId && goalTitle && <div className="mt-2 truncate text-[12.5px] font-medium text-good">+1 → {goalTitle}</div>}
       </button>

@@ -117,6 +117,19 @@ describe('sharing the content board', () => {
     expect(await ana.api.getGoalProgress(goal.id)).toMatchObject({ current: 0 });
   });
 
+  it('shares whose idea a card is', async () => {
+    await ana.api.updateSettings({ me: 'Ana' });
+    const card = await ana.api.createContent({ title: 'Reel' });
+    expect(card.author).toBe('Ana');
+    await settle();
+    expect((await bea.api.getContent(card.id)).author).toBe('Ana');
+    expect((await bea.api.getSettings()).me).toBeUndefined();
+    later();
+    await bea.api.updateContent(card.id, { author: 'Bea' });
+    await settle();
+    expect((await ana.api.getContent(card.id)).author).toBe('Bea');
+  });
+
   it('shares nothing else', async () => {
     await ana.api.captureThought('Privado');
     await ana.api.setPriority('2027-07-02', 0, 'Privado');
