@@ -222,7 +222,10 @@ Deleting a goal or card unlinks the plans that point to it.
 
 | Function | |
 |---|---|
-| `getToday(date?)` | `{ date, plans, priorities, carryOver, contentToRecord, contentToEdit, milestonesDue, habitsDue, inboxCount }` |
+| `getToday(date?)` | `{ date, plans, priorities, carryOver, tasks, contentToRecord, contentToEdit, milestonesDue, habitsDue, inboxCount }` |
+| `listTasks(date?)` | Daily tasks, plus the others until the day they are done. Oldest first. A task is done on `date` when `doneDate === date`. |
+| `createTask({ title, daily? })`, `updateTask(id, patch)`, `deleteTask(id)` | `daily` tasks start over every day. |
+| `toggleTask(id, date?)` | Done ⇄ not done. |
 | `getPriorities(date)` | `{ date, slots: [p, p, p] }`. `slots` always has 3 entries, and `null` = empty. |
 | `setPriority(date, slot 0–2, text \| null)` | Sets, renames or clears a slot. |
 | `togglePriority(date, slot)` | Done ⇄ not done. |
@@ -267,7 +270,7 @@ in place, unlinked.
 | Function | Notes |
 |---|---|
 | `exportData()` | A `BackupFile` object. The UI turns it into a download with `JSON.stringify`. |
-| `importData(file, { mode })` | Takes the object or the file's text. Checked completely before writing, and written all or nothing. Returns imported and skipped counts. `replace` is refused with `CONFLICT` while sharing, because it would delete the other person's cards and plans. |
+| `importData(file, { mode })` | Takes the object or the file's text. Checked completely before writing, and written all or nothing. Returns imported and skipped counts. `replace` is refused with `CONFLICT` while sharing, because it would delete the other person's cards. |
 
 - `mode: 'replace'` deletes everything first. Ask the user to confirm.
 - `mode: 'merge'` adds what is missing. When a goal, content card or the mandala chart exists on both sides, the most recently updated one wins. Areas, entries, inbox items and settings that already exist stay as they are.
@@ -277,7 +280,7 @@ Clearing the browser's site data deletes the goals, so remind the user to export
 
 ## Sharing
 
-`sharing` (optional, separate from `backend`) shares the content board and the calendar, done and skipped marks included, with one other person through [Dexie Cloud](https://dexie.org/cloud). Everything else stays on the device. Nothing is contacted until someone signs in.
+`sharing` (optional, separate from `backend`) shares the content board with one other person through [Dexie Cloud](https://dexie.org/cloud). Everything else stays on the device. Nothing is contacted until someone signs in.
 
 | Function | Notes |
 |---|---|
@@ -285,15 +288,16 @@ Clearing the browser's site data deletes the goals, so remind the user to export
 | `getState()`, `subscribe(fn)` | `SharingState`, for `useSyncExternalStore`. `phase` is `signedOut`, `signedIn` or `sharing`. |
 | `onChange(fn)` | The other person's changes arrived: refresh what is shown. |
 | `signIn(email)`, `signOut()` | Sign-in asks for an emailed code through `state.prompt`. Closing it rejects `signIn`. |
-| `invite(email)`, `accept(id)`, `reject(id)` | Connecting removes the example data and combines both people's cards and plans. |
+| `invite(email)`, `accept(id)`, `reject(id)` | Connecting removes the example data and combines both people's cards. |
 | `resume()` | Connects another device of the same person (`state.existing`). |
 | `stop()` | Ends sharing. Both keep a copy of everything. |
 
 How it works: the app keeps using its own database. `src/sync/mirror.ts` compares it with a shared copy and moves changes both ways, following the rules in `src/core/sync`:
 
 - Edits to different fields of a card are both kept. For the same field, the latest edit wins. Deleting wins over editing.
-- `goalId` is never shared, so a card or plan only counts toward the goal of whoever linked it.
-- **A new field in `contentSchema`, `planSchema` or `planStateSchema` is shared automatically.** If it must stay private, add it to `PRIVATE_FIELDS`; if it only makes sense together with others, add it to `GROUPS`.
+- `goalId` is never shared, so a card only counts toward the goal of whoever linked it.
+- **A new field in `contentSchema` is shared automatically.** If it must stay private, add it to `PRIVATE_FIELDS`; if it only makes sense together with others, add it to `GROUPS`.
+- The calendar was shared in the first version. Plans still in a space are ignored and must not be deleted while someone may use that version, which would delete them from its device.
 - Records a device cannot read (made by a newer version of the app) are left alone until it updates.
 
 The database address in `src/index.ts` is public. Its key file must never be committed. Accounts, allowed sites and who may sign in are managed at https://manager.dexie.cloud.

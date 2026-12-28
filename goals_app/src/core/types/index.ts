@@ -6,3 +6,4 @@ export * from './mandala';
 export * from './content';
 export * from './calendar';
 export * from './books';
+export * from './tasks';

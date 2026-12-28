@@ -8,6 +8,7 @@ import type { SharedRow, SharedStore } from './mirror';
 
 export class SharedDB extends Dexie {
   content!: Table<SharedRow, string>;
+  /** No longer shared (see core/sync); kept so that stopping also removes what is left of them. */
   plans!: Table<SharedRow, string>;
   planStates!: Table<SharedRow, string>;
   declare realms: DexieCloudTable<{ realmId: string; name: string; owner: string }, 'realmId'>;

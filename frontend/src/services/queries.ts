@@ -26,6 +26,8 @@ import type {
   PlanPatch,
   PlanType,
   SettingsPatch,
+  TaskInput,
+  TaskPatch,
 } from '@backend'
 import { isDataError } from '@backend'
 import { api } from './backend'
@@ -218,6 +220,19 @@ export const useTogglePlanDone = () =>
   useWrite(({ planId, date }: { planId: string; date: LocalDate }) => api.togglePlanDone(planId, date))
 export const useSetPlanSkipped = () =>
   useWrite(({ planId, date, skipped }: { planId: string; date: LocalDate; skipped: boolean }) => api.setPlanSkipped(planId, date, skipped))
+
+export const useCreateTask = () =>
+  useWrite(
+    async (input: TaskInput) => {
+      const task = await api.createTask(input)
+      void askPersistence()
+      return task
+    },
+    { silentValidation: true },
+  )
+export const useUpdateTask = () => useWrite(({ id, patch }: { id: string; patch: TaskPatch }) => api.updateTask(id, patch), { silentValidation: true })
+export const useToggleTask = () => useWrite(({ id, date }: { id: string; date: LocalDate }) => api.toggleTask(id, date))
+export const useDeleteTask = () => useWrite((id: string) => api.deleteTask(id))
 
 export const useSetPriority = () =>
   useWrite(({ date, slot, text }: { date: LocalDate; slot: number; text: string | null }) => api.setPriority(date, slot, text), { silentValidation: true })

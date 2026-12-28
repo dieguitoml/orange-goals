@@ -83,3 +83,24 @@ describe('IndexedDB upgrade to v4', () => {
     expect(await b.listBooks()).toEqual([]);
   });
 });
+
+describe('IndexedDB upgrade to v6', () => {
+  it('keeps plans that were shared, forgets their sync state and adds tasks', async () => {
+    const { default: Dexie } = await import('dexie');
+    const v5 = new Dexie('upgrade_v5');
+    v5.version(1).stores({ areas: 'id', goals: 'id, areaId', entries: 'id, goalId, [goalId+date]', meta: 'key' });
+    v5.version(2).stores({ content: 'id, stage, goalId', inbox: 'id, createdAt' });
+    v5.version(3).stores({ plans: 'id, date, goalId, contentId', planStates: 'id, planId', priorities: 'date' });
+    v5.version(4).stores({ books: 'id, status, goalId' });
+    v5.version(5).stores({ syncBase: '[table+id], table' });
+    const at = '2027-01-01T00:00:00.000Z';
+    await v5.table('plans').put({ id: 'p', title: 'Cena', date: '2027-01-01', type: 'date', createdAt: at, updatedAt: at });
+    await v5.table('syncBase').bulkPut([{ table: 'plans', id: 'p', fields: {} }, { table: 'content', id: 'c', fields: {} }]);
+    v5.close();
+    const db = new GoalsDB('upgrade_v5');
+    const b = createDexieBackend(db);
+    expect(await b.listPlans('2027-01-01', '2027-01-01')).toHaveLength(1);
+    expect((await db.syncBase.toArray()).map((x) => x.table)).toEqual(['content']);
+    expect(await b.listTasks()).toEqual([]);
+  });
+});

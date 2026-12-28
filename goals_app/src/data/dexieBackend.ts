@@ -10,6 +10,7 @@ import { bookWant, contentWant, isLinkable, planSource, planWant, requireLinkabl
 import { patchMandala, patchMandalaPillar } from '../core/mandala';
 import { buildAreaSummary, buildDashboard, buildGoalProgress, computeTrend } from '../core/progress';
 import type { AppSettings, BackupData, Book, ContentItem, EntrySource, Goal, Mandala, MilestoneGoal, Plan, PlanState, ProgressEntry } from '../core/types';
+import { buildTask, patchTask, tasksOn, toggleTask } from '../core/tasks';
 import { today } from '../core/utils/dates';
 import { DataError, guard } from '../core/utils/errors';
 import { bookFilterSchema, contentFilterSchema, contentStageSchema, entryRangeSchema, importModeSchema } from '../core/validation';
@@ -55,17 +56,18 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
       planStates: await db.planStates.toArray(),
       priorities: await db.priorities.toArray(),
       books: await db.books.toArray(),
+      tasks: await db.tasks.toArray(),
     };
   };
 
-  const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books];
+  const tables = [db.areas, db.goals, db.entries, db.meta, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books, db.tasks];
   const read = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('r', tables, fn));
   const write = <T>(context: string, fn: () => Promise<T>) => guard(context, () => db.transaction('rw', tables, fn));
 
   /** Replaces all the data with `next` (inside the caller's transaction, so all or nothing). */
   const writeAll = async (next: BackupData) => {
     await Promise.all([
-      ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books].map((t) => t.clear()),
+      ...[db.areas, db.goals, db.entries, db.content, db.inbox, db.plans, db.planStates, db.priorities, db.books, db.tasks].map((t) => t.clear()),
       db.meta.delete('mandala'),
     ]);
     await db.areas.bulkPut(next.areas);
@@ -77,6 +79,7 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
     await db.planStates.bulkPut(next.planStates ?? []);
     await db.priorities.bulkPut(next.priorities ?? []);
     await db.books.bulkPut(next.books ?? []);
+    await db.tasks.bulkPut(next.tasks ?? []);
     await db.meta.put({ key: 'settings', value: next.settings ?? {} });
     if (next.mandala) await saveMandala(next.mandala);
   };
@@ -402,6 +405,30 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
       }),
 
     getToday: (date) => read('Get today', async () => buildToday(await readAll(), date ?? today())),
+    listTasks: (date) => read('List tasks', async () => tasksOn(await db.tasks.toArray(), date ?? today())),
+    createTask: (input) =>
+      write('Create task', async () => {
+        const task = buildTask(input);
+        await db.tasks.add(task);
+        return task;
+      }),
+    updateTask: (id, patch) =>
+      write('Update task', async () => {
+        const task = patchTask(ops.requireFound(await db.tasks.get(id), 'Task', id), patch);
+        await db.tasks.put(task);
+        return task;
+      }),
+    toggleTask: (id, date) =>
+      write('Tick task', async () => {
+        const task = toggleTask(ops.requireFound(await db.tasks.get(id), 'Task', id), date ?? today());
+        await db.tasks.put(task);
+        return task;
+      }),
+    deleteTask: (id) =>
+      write('Delete task', async () => {
+        ops.requireFound(await db.tasks.get(id), 'Task', id);
+        await db.tasks.delete(id);
+      }),
     getPriorities: (date) => read('Get priorities', () => readPriorities(date)),
     setPriority: (date, slot, text) =>
       write('Set priority', async () => {
@@ -465,7 +492,7 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
         const mode = importModeSchema.parse(options?.mode);
         const { data } = parseBackup(file);
         return write('Import data', async () => {
-          // It would delete the shared cards and plans for the other person too.
+          // It would delete the shared cards for the other person too.
           if (mode === 'replace' && (await db.meta.get(SHARING_META_KEY))) throw new DataError('CONFLICT', 'Stop sharing before replacing all the data');
           const { data: next, result } = planImport(data, await readAll(), mode);
           // The plan is the complete data: rewrite everything (one transaction, so all or nothing).

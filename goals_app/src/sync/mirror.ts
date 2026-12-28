@@ -1,4 +1,4 @@
-/** Keeps this device's content and calendar equal to the shared space. Rules in core/sync. */
+/** Keeps this device's content board equal to the shared space. Rules in core/sync. */
 import type { Dexie, Table } from 'dexie';
 import { reconcileSources } from '../core/links';
 import { isReadable, planPull, planPush, sameFields, SHARED_TABLES, sharedFields, type Fields, type Rec, type SharedTable } from '../core/sync';
@@ -39,7 +39,7 @@ export type MirrorResult = 'gone' | 'unchanged' | 'changed';
  * looks empty, which must never be taken for "everything was deleted".
  */
 export async function mirror(db: GoalsDB, shared: SharedStore, realmId: string, hasAccess: () => Promise<boolean>): Promise<MirrorResult> {
-  const before = await db.transaction('r', [db.content, db.plans, db.planStates, db.syncBase, db.meta], async () => {
+  const before = await db.transaction('r', [db.content, db.syncBase, db.meta], async () => {
     if (!(await isCurrent(db, realmId))) return null;
     return {
       local: await eachTable((t) => readLocal(db, t)),
@@ -53,14 +53,12 @@ export async function mirror(db: GoalsDB, shared: SharedStore, realmId: string, 
   const after = await shared.transaction('rw', scope, async () => {
     if (!(await hasAccess())) return null;
     const rows = await eachTable((t) => shared[t].where('realmId').equals(realmId).toArray());
-    const readablePlans = new Set([...before.local.plans.keys(), ...rows.plans.flatMap((r) => (isReadable('plans', r.id, sharedFields('plans', r)) ? [r.id] : []))]);
     return eachTable(async (t) => {
       const space = new Map<string, Fields>();
       const skipped = new Set<string>();
       for (const row of rows[t]) {
         const fields = sharedFields(t, row);
-        const readable = isReadable(t, row.id, fields) && (t !== 'planStates' || readablePlans.has(fields.planId as string) || before.base.plans.has(fields.planId as string));
-        if (readable) space.set(row.id, fields);
+        if (isReadable(t, row.id, fields)) space.set(row.id, fields);
         else skipped.add(row.id);
       }
       const known = (m: Map<string, Fields>) => new Map([...m].filter(([id]) => !skipped.has(id)));
@@ -98,7 +96,7 @@ export async function mirror(db: GoalsDB, shared: SharedStore, realmId: string, 
   });
 }
 
-/** Someone else may have posted a card or ticked a plan that counts toward a goal of ours. */
+/** Someone else may have posted a card that counts toward a goal of ours, or deleted one that a plan opens. */
 async function rebuildLinks(db: GoalsDB): Promise<void> {
   const current = {
     areas: [],
