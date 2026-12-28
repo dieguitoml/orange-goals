@@ -5,6 +5,7 @@ import { Toaster } from 'sonner'
 import { AppShell } from './components/AppShell'
 import { ErrorState, LoadingState, StorageUnavailable } from './components/States'
 import { PwaUpdater } from './components/PwaUpdater'
+import { SharingHost } from './components/sharing/SharingHost'
 import { applyTheme, getThemePreference, watchSystemTheme } from './lib/theme'
 import { isStorageUnavailable } from './lib/errors'
 import { NewGoalProvider } from './lib/newGoal'
@@ -76,6 +77,7 @@ export function App() {
             </Routes>
           </NewGoalProvider>
         </HashRouter>
+        <SharingHost />
       </StorageGate>
       <Toaster
         position="top-center"
