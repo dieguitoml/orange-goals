@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import type { BoardStage, ContentItem } from '@backend'
@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
 import { WhoAmI } from '@/components/content/Author'
 import { ContentCard } from '@/components/content/ContentCard'
-import { Discarded } from '@/components/content/Discarded'
+import { Discarded, DiscardedButton } from '@/components/content/Discarded'
 import { ContentSheet } from '@/components/content/ContentSheet'
 import { areaStyle } from '@/components/AreaBadge'
 import { CONTENT_STAGES, STAGE_META } from '@/lib/content'
@@ -35,6 +35,7 @@ export function ContentScreen() {
   const stage: BoardStage = isStage(params.get('stage')) ? (params.get('stage') as BoardStage) : 'idea'
   const cardId = params.get('card')
   const creating = params.get('new') === '1'
+  const [showDiscarded, setShowDiscarded] = useState(false)
 
   const columns = useMemo(() => {
     const by = Object.fromEntries(CONTENT_STAGES.map((s) => [s, [] as ContentItem[]])) as Record<BoardStage, ContentItem[]>
@@ -93,10 +94,13 @@ export function ContentScreen() {
       <PageHeader
         eyebrow="Instagram"
         title="Contenido"
+        actions={<DiscardedButton count={discarded.length} open={showDiscarded} onToggle={() => setShowDiscarded(!showDiscarded)} />}
         subtitle={`${columns.idea.length} ${columns.idea.length === 1 ? 'idea' : 'ideas'} · ${columns.toRecord.length} por grabar · ${columns.toEdit.length} por editar · ${columns.ready.length} ${columns.ready.length === 1 ? 'lista' : 'listas'}`}
       />
 
       <WhoAmI once />
+
+      {showDiscarded && <Discarded items={discarded} onOpen={(id) => setParam({ card: id, new: null })} onClose={() => setShowDiscarded(false)} />}
 
       {total === 0 ? (
         <div className="rounded-[var(--radius-card)] bg-surface shadow-card">
@@ -157,8 +161,6 @@ export function ContentScreen() {
           </div>
         </>
       )}
-
-      {discarded.length > 0 && <Discarded items={discarded} onOpen={(id) => setParam({ card: id, new: null })} />}
 
       {openItem && <ContentSheet key={openItem.id} item={openItem} onClose={() => setParam({ card: null })} />}
       {creating && (
