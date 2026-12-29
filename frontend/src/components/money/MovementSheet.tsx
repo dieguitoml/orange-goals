@@ -2,9 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Trash } from 'lucide-react'
 import { MOVEMENT_CATEGORIES, today, type LocalDate, type Movement, type MovementType } from '@backend'
-import { useCreateMovement, useDeleteMovement, useSettings, useUpdateMovement } from '@/services/queries'
-import { useSharing } from '@/components/sharing/useSharing'
-import { PersonPicker } from '@/components/content/Author'
+import { useCreateMovement, useDeleteMovement, useUpdateMovement } from '@/services/queries'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Field, FieldError, Input } from '@/components/ui/input'
@@ -20,18 +18,13 @@ export function MovementSheet({ item, defaultDate = today(), onClose, onSaved }:
   const create = useCreateMovement()
   const update = useUpdateMovement()
   const del = useDeleteMovement()
-  const settings = useSettings()
-  const shared = useSharing()?.phase === 'sharing'
   const [type, setType] = useState<MovementType>(item?.type ?? 'expense')
   const [amount, setAmount] = useState(item ? amountText(item.amount) : '')
   const [category, setCategory] = useState(item?.category)
   const [date, setDate] = useState<string>(item?.date ?? defaultDate)
   const [note, setNote] = useState(item?.note ?? '')
-  const [authorChoice, setAuthor] = useState(item?.author)
-  const author = authorChoice ?? (item ? undefined : settings.data?.me)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [confirming, setConfirming] = useState(false)
-  const who = type === 'expense' ? 'Quién ha pagado' : 'Quién lo ha cobrado'
 
   function chooseType(next: MovementType) {
     if (next === type) return
@@ -51,10 +44,10 @@ export function MovementSheet({ item, defaultDate = today(), onClose, onSaved }:
     if (cents === null || !category || !date) return
     try {
       if (item) {
-        await update.mutateAsync({ id: item.id, patch: { type, amount: cents, category, date, note: note.trim() || null, author: author ?? null } })
+        await update.mutateAsync({ id: item.id, patch: { type, amount: cents, category, date, note: note.trim() || null } })
         toast.success('Guardado')
       } else {
-        await create.mutateAsync({ type, amount: cents, category, date, note: note.trim() || undefined, author })
+        await create.mutateAsync({ type, amount: cents, category, date, note: note.trim() || undefined })
         toast.success(type === 'expense' ? 'Gasto apuntado' : 'Ingreso apuntado')
       }
       onSaved(date)
@@ -132,12 +125,6 @@ export function MovementSheet({ item, defaultDate = today(), onClose, onSaved }:
         <Field label="Fecha" htmlFor="m-date" error={errors.date}>
           <Input id="m-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={!!errors.date} className="min-w-0" />
         </Field>
-        {(shared || author) && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-muted">{who}</span>
-            <PersonPicker label={who} value={author} onChange={setAuthor} />
-          </div>
-        )}
         <FieldError>{errors._form}</FieldError>
         {item && (
           <Button type="button" variant="danger" className="self-start" onClick={() => setConfirming(true)}>
@@ -150,7 +137,7 @@ export function MovementSheet({ item, defaultDate = today(), onClose, onSaved }:
           open={confirming}
           onOpenChange={setConfirming}
           title="¿Borrar este movimiento?"
-          description={`Se borrará «${item.note ?? categoryMeta(item.type, item.category).label}», de ${euros(item.amount)}. Si compartes, también se borra para la otra persona.`}
+          description={`Se borrará «${item.note ?? categoryMeta(item.type, item.category).label}», de ${euros(item.amount)}.`}
           confirmLabel="Borrar"
           destructive
           busy={del.isPending}

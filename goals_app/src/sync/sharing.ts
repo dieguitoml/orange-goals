@@ -1,5 +1,5 @@
 /**
- * Sharing the content board, research and money with one other person: signing in, inviting, and
+ * Sharing the content board and research with one other person: signing in, inviting, and
  * keeping the mirror running. The screens read `getState()` and call the actions.
  */
 import { liveQuery } from 'dexie';

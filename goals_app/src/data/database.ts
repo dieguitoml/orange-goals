@@ -5,7 +5,7 @@ import type { Area, Book, ContentItem, DailyPriorities, Goal, InboxItem, Movemen
 
 /**
  * The browser's IndexedDB is the app's storage: it is a static site without a server. The
- * content board, research and money can also be mirrored in a shared space (src/sync), but this database stays the one the app uses.
+ * content board and research can also be mirrored in a shared space (src/sync), but this database stays the one the app uses.
  * NEVER edit a published schema version; add `this.version(n + 1)` with an upgrade instead.
  */
 export class GoalsDB extends Dexie {
@@ -47,8 +47,10 @@ export class GoalsDB extends Dexie {
       .upgrade((tx) => tx.table('syncBase').where('table').anyOf('plans', 'planStates').delete());
     // v7: research notes, shared like the content board.
     this.version(7).stores({ research: 'id' });
-    // v8: income and expenses, shared like the content board.
+    // v8: income and expenses.
     this.version(8).stores({ movements: 'id' });
+    // v9: they are private; for a few hours, v8 shared them.
+    this.version(9).upgrade((tx) => tx.table('syncBase').where('table').equals('movements').delete());
   }
 }
 

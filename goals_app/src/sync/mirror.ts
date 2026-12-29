@@ -1,4 +1,4 @@
-/** Keeps this device's content board, research and money equal to the shared space. Rules in core/sync. */
+/** Keeps this device's content board and research equal to the shared space. Rules in core/sync. */
 import type { Dexie, Table } from 'dexie';
 import { reconcileSources } from '../core/links';
 import { isReadable, planPull, planPush, sameFields, SHARED_TABLES, sharedFields, type Fields, type Rec, type SharedTable } from '../core/sync';

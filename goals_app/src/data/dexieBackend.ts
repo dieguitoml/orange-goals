@@ -414,7 +414,7 @@ export function createDexieBackend(db: GoalsDB = new GoalsDB(), options: DexieBa
     listMovements: () => read('List movements', async () => sortMovements(await db.movements.toArray())),
     createMovement: (input) =>
       write('Create movement', async () => {
-        const item = buildMovement(input, await readSettings());
+        const item = buildMovement(input);
         await db.movements.put(item);
         return item;
       }),

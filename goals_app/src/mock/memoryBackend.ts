@@ -399,7 +399,7 @@ export function createMemoryBackend(given?: BackupData | null, options: MemoryBa
     listMovements: () => run('List movements', () => sortMovements([...movements.values()])),
     createMovement: (input) =>
       run('Create movement', () => {
-        const item = buildMovement(input, settings);
+        const item = buildMovement(input);
         movements.set(item.id, item);
         return item;
       }),
