@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, Input, Textarea } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented'
 import { areaStyle } from '@/components/AreaBadge'
-import { useAreas, useCreateGoal, useUpdateGoal } from '@/services/queries'
+import { useAreas, useCreateGoal, useGoals, useUpdateGoal } from '@/services/queries'
 import { fieldErrors } from '@/lib/errors'
+import { goalSuggestions, type GoalSuggestion } from '@/lib/goalSuggestions'
 import { parseNumber } from '@/lib/numbers'
 import { YEAR_END, YEAR_START } from '@/lib/format'
 import { Emoji } from '@/lib/emoji'
@@ -31,6 +32,7 @@ export function GoalFormSheet({
 }) {
   const editing = !!goal
   const areas = useAreas()
+  const goals = useGoals()
   const create = useCreateGoal()
   const update = useUpdateGoal()
   const navigate = useNavigate()
@@ -52,8 +54,30 @@ export function GoalFormSheet({
   const frequency: HabitFrequency = per === 'day' ? { per: 'day' } : { per: 'week', times }
   const [steps, setSteps] = useState<Step[]>([{ key: 0, title: '', dueDate: '' }])
   const [errors, setErrors] = useState<Errors>({})
+  /** The title of the suggestion in use: they stay on screen until the user writes a title of their own. */
+  const [picked, setPicked] = useState('')
 
   const effectiveArea = areaId || areas.data?.[0]?.id || ''
+  const suggestions = !editing && title.trim() === picked ? goalSuggestions(effectiveArea, kind, goals.data?.map((g) => g.title)) : []
+
+  /** Fills in the form; everything can still be changed. */
+  function fillFrom(s: GoalSuggestion) {
+    setPicked(s.title)
+    setTitle(s.title)
+    setErrors({})
+    if (s.kind === 'numeric') {
+      setUnit(s.unit)
+      setStartValue('')
+      setTargetValue(String(s.target))
+      setAggregation(s.aggregation ?? 'sum')
+    } else if (s.kind === 'habit') {
+      setPer(s.frequency.per)
+      if (s.frequency.per === 'week') setTimes(s.frequency.times)
+    } else {
+      setSteps((old) => s.steps.map((step, i) => ({ key: Math.max(...old.map((x) => x.key)) + 1 + i, title: step, dueDate: '' })))
+    }
+  }
+
   const busy = create.isPending || update.isPending
 
   async function submit(e: FormEvent) {
@@ -149,6 +173,11 @@ export function GoalFormSheet({
             value={kind}
             onChange={(k) => {
               setKind(k)
+              // A suggestion is for one kind of goal: don't carry its title to another.
+              if (k !== kind && picked && title.trim() === picked) {
+                setTitle('')
+                setPicked('')
+              }
               setErrors({})
             }}
             options={[
@@ -157,6 +186,28 @@ export function GoalFormSheet({
               { value: 'habit', label: 'Un hábito', icon: <Emoji>🌱</Emoji> },
             ]}
           />
+        )}
+
+        {suggestions.length > 0 && (
+          <div role="group" aria-label="Sugerencias" className="flex flex-col gap-2">
+            <span className="text-[13px] font-medium text-muted">Sugerencias</span>
+            <div className="flex flex-wrap gap-2">
+              {suggestions.map((s) => (
+                <button
+                  key={s.title}
+                  type="button"
+                  aria-pressed={s.title === picked}
+                  onClick={() => fillFrom(s)}
+                  className={cn(
+                    'min-h-10 rounded-[20px] px-3.5 py-2 text-left text-[13.5px] font-medium leading-snug transition active:scale-[0.97]',
+                    s.title === picked ? 'bg-ink text-ink-foreground' : 'bg-soft text-primary hover:bg-surface-2',
+                  )}
+                >
+                  {s.title}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         <Field label="Título" htmlFor="g-title" error={errors.title}>
@@ -263,26 +314,28 @@ export function GoalFormSheet({
         {kind === 'milestone' && !editing && (
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium text-muted">Pasos (puedes añadir más luego)</legend>
-            <ol className="flex flex-col gap-2">
+            <ol className="flex flex-col gap-4 sm:gap-2">
               {steps.map((s, i) => (
                 <li key={s.key} className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <span className="w-5 text-center text-[13px] text-muted tabular">{i + 1}</span>
-                    <Input
-                      aria-label={`Paso ${i + 1}`}
-                      value={s.title}
-                      placeholder={i === 0 ? 'Terminar el curso de B1' : 'Siguiente paso'}
-                      onChange={(e) => setSteps((all) => all.map((x) => (x.key === s.key ? { ...x, title: e.target.value } : x)))}
-                      aria-invalid={!!stepError(i)}
-                      className="flex-1"
-                    />
-                    <Input
-                      type="date"
-                      aria-label={`Fecha del paso ${i + 1} (opcional)`}
-                      value={s.dueDate}
-                      onChange={(e) => setSteps((all) => all.map((x) => (x.key === s.key ? { ...x, dueDate: e.target.value } : x)))}
-                      className="w-[9.5rem] shrink-0 px-3 text-[15px]"
-                    />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:gap-2">
+                      <Input
+                        aria-label={`Paso ${i + 1}`}
+                        value={s.title}
+                        placeholder={i === 0 ? 'Terminar el curso de B1' : 'Siguiente paso'}
+                        onChange={(e) => setSteps((all) => all.map((x) => (x.key === s.key ? { ...x, title: e.target.value } : x)))}
+                        aria-invalid={!!stepError(i)}
+                        className="sm:flex-1"
+                      />
+                      <Input
+                        type="date"
+                        aria-label={`Fecha del paso ${i + 1} (opcional)`}
+                        value={s.dueDate}
+                        onChange={(e) => setSteps((all) => all.map((x) => (x.key === s.key ? { ...x, dueDate: e.target.value } : x)))}
+                        className="w-[9.5rem] shrink-0 px-3 text-[15px]"
+                      />
+                    </div>
                     <button
                       type="button"
                       aria-label={`Quitar el paso ${i + 1}`}
