@@ -208,7 +208,6 @@ export const movementSchema = z.object({
   id: idSchema,
   ...movementFields,
   note: movementNoteSchema.optional(),
-  author: personSchema.optional(),
   createdAt: isoTimestampSchema,
   updatedAt: isoTimestampSchema,
 });
@@ -349,8 +348,8 @@ export const researchPatchSchema = z.strictObject({
   link: linkSchema.nullable().optional(),
   author: personSchema.nullable().optional(),
 });
-export const movementInputSchema = z.strictObject({ ...movementFields, date: localDateSchema.optional(), note: movementNoteSchema.optional(), author: personSchema.nullable().optional() });
-export const movementPatchSchema = z.strictObject({ ...z.object(movementFields).partial().shape, note: movementNoteSchema.nullable().optional(), author: personSchema.nullable().optional() });
+export const movementInputSchema = z.strictObject({ ...movementFields, date: localDateSchema.optional(), note: movementNoteSchema.optional() });
+export const movementPatchSchema = z.strictObject({ ...z.object(movementFields).partial().shape, note: movementNoteSchema.nullable().optional() });
 export const taskInputSchema = z.strictObject({ title: titleSchema, daily: z.boolean().optional() });
 export const taskPatchSchema = taskInputSchema.partial();
 export const entryRangeSchema = z.strictObject({ from: localDateSchema.optional(), to: localDateSchema.optional() });

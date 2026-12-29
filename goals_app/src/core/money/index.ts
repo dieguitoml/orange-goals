@@ -1,5 +1,5 @@
-/** Pure rules for the shared income and expenses. Amounts are whole cents, so sums are exact. */
-import { MOVEMENT_CATEGORIES, type AppSettings, type MoneySummary, type Movement, type MovementInput, type MovementPatch } from '../types';
+/** Pure rules for income and expenses. Amounts are whole cents, so sums are exact. */
+import { MOVEMENT_CATEGORIES, type MoneySummary, type Movement, type MovementInput, type MovementPatch } from '../types';
 import { nowIso, today } from '../utils/dates';
 import { DataError } from '../utils/errors';
 import { createId } from '../utils/ids';
@@ -11,10 +11,10 @@ function requireCategory({ type, category }: Movement): void {
   }
 }
 
-export function buildMovement(input: MovementInput, settings: AppSettings): Movement {
-  const { author = settings.me, date = today(), ...rest } = movementInputSchema.parse(input);
+export function buildMovement(input: MovementInput): Movement {
+  const { date = today(), ...rest } = movementInputSchema.parse(input);
   const now = nowIso();
-  const movement = movementSchema.parse({ ...rest, date, ...(author ? { author } : {}), id: createId('movement'), createdAt: now, updatedAt: now });
+  const movement = movementSchema.parse({ ...rest, date, id: createId('movement'), createdAt: now, updatedAt: now });
   requireCategory(movement);
   return movement;
 }

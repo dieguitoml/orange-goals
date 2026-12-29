@@ -21,11 +21,10 @@ describe.each(implementations)('money contract: %s', (_name, create) => {
   });
 
   it('adds with defaults, edits, clears and deletes', async () => {
-    await b.updateSettings({ me: 'Ana' });
     const m = await b.createMovement({ type: 'expense', amount: 1250, category: 'groceries', note: 'Mercado' });
-    expect(m).toMatchObject({ author: 'Ana', date: today() });
-    const edited = await b.updateMovement(m.id, { note: null, amount: 1300, author: 'Bea' });
-    expect(edited).toMatchObject({ amount: 1300, author: 'Bea', category: 'groceries' });
+    expect(m).toMatchObject({ date: today() });
+    const edited = await b.updateMovement(m.id, { note: null, amount: 1300 });
+    expect(edited).toMatchObject({ amount: 1300, category: 'groceries' });
     expect(edited).not.toHaveProperty('note');
     await b.deleteMovement(m.id);
     expect(await b.listMovements()).toEqual([]);

@@ -9,7 +9,7 @@ export const MOVEMENT_CATEGORIES = {
   income: ['salary', 'collabs', 'sales', 'refund', 'gifts', 'other'],
 } as const satisfies Record<MovementType, readonly string[]>;
 
-/** Money that came in or went out. Shared like the content board. */
+/** Money that came in or went out. Private: it never leaves the device. */
 export interface Movement {
   id: string;
   type: MovementType;
@@ -19,8 +19,6 @@ export interface Movement {
   category: string;
   date: LocalDate;
   note?: string;
-  /** Who paid or received it: a name. */
-  author?: string;
   createdAt: IsoTimestamp;
   updatedAt: IsoTimestamp;
 }
@@ -32,8 +30,6 @@ export interface MovementInput {
   /** Default: today. */
   date?: LocalDate;
   note?: string;
-  /** Default: `settings.me`. `null` = nobody. */
-  author?: string | null;
 }
 
 /** `null` clears a field. */
@@ -43,7 +39,6 @@ export interface MovementPatch {
   category?: string;
   date?: LocalDate;
   note?: string | null;
-  author?: string | null;
 }
 
 export interface MoneySummary {

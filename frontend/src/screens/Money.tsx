@@ -1,14 +1,12 @@
 import { useEffect, useMemo } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { parseLocalDate, summarizeMoney, today, type LocalDate, type MoneySummary, type Movement } from '@backend'
 import { useMovements } from '@/services/queries'
 import { IconButton, PageHeader, SectionTitle } from '@/components/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '@/components/States'
-import { AuthorChip } from '@/components/content/Author'
 import { MovementSheet } from '@/components/money/MovementSheet'
-import { useSharing } from '@/components/sharing/useSharing'
 import { Card } from '@/components/ui/card'
 import { Emoji } from '@/lib/emoji'
 import { relativeDay } from '@/lib/format'
@@ -24,10 +22,9 @@ function addMonths(month: string, n: number) {
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`
 }
 
-/** Shared income and expenses, by month. URL params: `month` (YYYY-MM), `cat` (one expense category), `m` (edit one), `new=1`. */
+/** Private income and expenses, by month. URL params: `month` (YYYY-MM), `cat` (one expense category), `m` (edit one), `new=1`. */
 export function MoneyScreen() {
   const movements = useMovements()
-  const sharing = useSharing()
   const [params, setParams] = useSearchParams()
   const thisMonth = today().slice(0, 7)
   const asked = params.get('month') ?? ''
@@ -72,11 +69,7 @@ export function MoneyScreen() {
   const empty = summary.income + summary.expense === 0
   return (
     <div className="animate-fade-up">
-      <PageHeader
-        eyebrow={sharing?.phase === 'sharing' ? 'De los dos' : 'Solo en este dispositivo'}
-        title="Cuentas"
-        subtitle={sharing?.phase === 'sharing' ? undefined : <Link to="/settings" className="underline underline-offset-2">Compártelas desde Ajustes</Link>}
-      />
+      <PageHeader eyebrow="Privado, solo en este dispositivo" title="Cuentas" />
       <div className="mb-3 flex items-center justify-between">
         <IconButton label="Mes anterior" onClick={() => showMonth(addMonths(month, -1))}>
           <ChevronLeft className="size-5" />
@@ -209,10 +202,7 @@ function MovementRow({ item, onClick }: { item: Movement; onClick: () => void })
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{item.note ?? label}</span>
-        <span className="mt-0.5 flex items-center gap-2 text-[12.5px] text-muted">
-          {item.author && <AuthorChip name={item.author} />}
-          {item.note && <span className="truncate">{label}</span>}
-        </span>
+        {item.note && <span className="mt-0.5 block truncate text-[12.5px] text-muted">{label}</span>}
       </span>
       <span className={cn('tabular shrink-0 text-[15px] font-semibold', income && 'text-good')}>{signedEuros(income ? item.amount : -item.amount)}</span>
     </button>

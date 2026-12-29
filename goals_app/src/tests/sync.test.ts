@@ -151,36 +151,18 @@ describe('sharing the content board', () => {
     expect(await bea.api.listContent()).toHaveLength(1);
   });
 
-  it('shares money, keeping type and category together', async () => {
-    const lunch = await ana.api.createMovement({ type: 'expense', amount: 1500, category: 'eatingOut', author: 'Ana' });
-    await settle();
-    expect(await bea.api.listMovements()).toEqual([lunch]);
-    expect(await bea.api.listContent()).toEqual([]);
-    const row = (await shared.table('content').toArray())[0];
-    expect(row).toMatchObject({ kind: 'movements' });
-    expect(isReadable('content', row.id, sharedFields('content', row))).toBe(false);
-    later();
-    await ana.api.updateMovement(lunch.id, { category: 'groceries' });
-    await ana.api.updateMovement(lunch.id, { amount: 1600 });
-    later();
-    await bea.api.updateMovement(lunch.id, { type: 'income', category: 'refund' });
-    await settle();
-    expect(await ana.api.listMovements()).toMatchObject([{ type: 'income', category: 'refund', amount: 1600 }]);
-    expect(await bea.api.listMovements()).toEqual(await ana.api.listMovements());
-    await bea.api.deleteMovement(lunch.id);
-    await settle();
-    expect(await ana.api.listMovements()).toEqual([]);
-  });
-
   it('shares nothing else', async () => {
     await ana.api.captureThought('Privado');
     await ana.api.setPriority('2027-07-02', 0, 'Privado');
     await ana.api.updateMandala({ goal: 'Privado' });
     await ana.api.createTask({ title: 'Privado' });
+    await ana.api.createMovement({ type: 'expense', amount: 100, category: 'gifts', note: 'Privado' });
     const plan = await ana.api.createPlan({ title: 'Privado', date: '2027-07-02' });
     await ana.api.togglePlanDone(plan.id, '2027-07-02');
     await settle();
     expect(await bea.api.listTasks()).toEqual([]);
+    expect(await bea.api.listMovements()).toEqual([]);
+    expect(JSON.stringify(await shared.table('content').toArray())).not.toContain('Privado');
     expect(await bea.api.listPlans('2027-07-01', '2027-07-31')).toEqual([]);
     expect(await shared.table('plans').count()).toBe(0);
     expect(await bea.api.listInbox()).toEqual([]);
